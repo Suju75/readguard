@@ -6,7 +6,7 @@ AI agents now read your AWS account: AWS DevOps Agent reads logs and alarms, ops
 
 ReadGuard is a read-only scanner for that text.
 
-**Live demo:** https://readguard.amplify.app (try a snippet in your browser, see a real scan, open your own report — nothing is uploaded)
+**Live demo:** https://readguard.amplify.app · **Demo video (1:42):** [docs/readguard-demo.mp4](docs/readguard-demo.mp4) (try a snippet in your browser, see a real scan, open your own report — nothing is uploaded)
 
 ## How it works
 

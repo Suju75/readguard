@@ -44,3 +44,8 @@
 ## 2026-12-14 04:00 CT — Policy verified + demo refreshed
 - IAM policy simulator: 13 needed read actions allowed; s3:PutObject, iam:CreateUser, ssm:PutParameter, secretsmanager:GetSecretValue denied.
 - Demo report regenerated after severity fix (3/3 HIGH), redeployed.
+
+## 2026-12-14 04:10 CT — Public + demo video
+- Repo made public (user OK). Fresh pip install from GitHub verified (rules-only: 2 planted found).
+- Demo video 1:42: live Terminal run (real ssm get + real scan, 3/3 HIGH) + headless-Chrome scroll of live site and repo. Safari capture failed (black player window) and was replaced. 0 account IDs in frames.
+- Article draft (docs/builder-center-article.md) for the hackathon entry — not published.
