@@ -1,9 +1,0 @@
-Metadata-Version: 2.4
-Name: readguard
-Version: 0.1.0
-Summary: Find prompt injections hidden in the text AI agents read in your AWS account.
-Author: Sujal Jethva
-License: MIT
-Requires-Python: >=3.10
-Description-Content-Type: text/markdown
-Requires-Dist: boto3>=1.34
