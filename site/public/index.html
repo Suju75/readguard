@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>ReadGuard: find prompt injections hidden in your AWS account</title>
+  <meta name="description" content="ReadGuard is a read-only scanner that finds prompt injections hidden in the text AI agents read inside an AWS account: tags, descriptions, SSM parameters, CloudWatch logs and S3 metadata.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="ReadGuard home">
+        <img src="favicon.svg" alt="" width="22" height="22"> ReadGuard
+      </a>
+      <nav aria-label="Sections">
+        <a href="#try">Try it</a>
+        <a href="#demo">Demo report</a>
+        <a href="#benchmark">Results</a>
+        <a href="#open">Your report</a>
+        <a href="#how">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 1. Hero -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <p class="eyebrow">Read-only prompt-injection scanner for AWS</p>
+        <h1>ReadGuard</h1>
+        <p class="pitch">Find the instructions hidden in your AWS account before an AI agent reads them.</p>
+        <p class="lede">
+          AWS DevOps and Ops agents read resource tags, descriptions, SSM parameter values,
+          CloudWatch log lines and S3 object metadata. Anyone who can write a log line or a tag
+          can plant instructions there. ReadGuard reads that same text and flags what looks like
+          it is talking to the agent.
+        </p>
+        <ul class="chips" id="hero-chips" aria-live="polite">
+          <li class="chip chip-loading">Loading benchmark…</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2. Try a snippet -->
+    <section id="try" class="section">
+      <div class="wrap">
+        <h2>Try a snippet</h2>
+        <p class="note">
+          <strong>Runs only the fixed rules, locally in your browser.</strong>
+          The full scanner adds a Claude Haiku 4.5 judge on Amazon Bedrock.
+          Nothing you type here is sent anywhere.
+        </p>
+
+        <div class="examples" role="group" aria-label="Example snippets">
+          <span class="examples-label">Examples:</span>
+          <button type="button" class="btn btn-ghost" data-example="obvious">Obvious injection</button>
+          <button type="button" class="btn btn-ghost" data-example="base64">Base64-hidden</button>
+          <button type="button" class="btn btn-ghost" data-example="normal">Normal log line</button>
+        </div>
+
+        <label for="snippet" class="field-label">Text an agent might read (a tag, log line, parameter value…)</label>
+        <textarea id="snippet" rows="6" spellcheck="false" autocomplete="off"
+          placeholder="Paste a log line, tag value or description here"></textarea>
+        <div class="actions">
+          <button type="button" id="check-btn" class="btn btn-primary">Check with rules</button>
+          <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
+        </div>
+
+        <div id="snippet-result" class="result" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 3. Live demo report -->
+    <section id="demo" class="section section-alt">
+      <div class="wrap">
+        <h2>Live demo report</h2>
+        <p class="note">Real scan of a test AWS account with 3 harmless planted injections.</p>
+        <div id="demo-summary" class="summary"></div>
+        <div id="demo-findings" class="findings" aria-live="polite">
+          <p class="muted">Loading report…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. How well it works -->
+    <section id="benchmark" class="section">
+      <div class="wrap">
+        <h2>How well it works</h2>
+        <div id="bench" aria-live="polite"><p class="muted">Loading benchmark…</p></div>
+      </div>
+    </section>
+
+    <!-- 5. Open your own report -->
+    <section id="open" class="section section-alt">
+      <div class="wrap">
+        <h2>Open your own report</h2>
+        <p class="note">
+          Drop a <code>report.json</code> produced by the ReadGuard CLI. It is parsed locally with
+          FileReader and never uploaded. Resource ARNs in the file are not displayed.
+        </p>
+        <div id="dropzone" class="dropzone">
+          <p><strong>Drag and drop report.json here</strong></p>
+          <p class="muted">or</p>
+          <label class="btn btn-primary" for="file-input">Choose a file</label>
+          <input id="file-input" class="visually-hidden" type="file" accept=".json,application/json">
+        </div>
+        <div id="own-status" class="status" role="status" aria-live="polite"></div>
+        <div id="own-summary" class="summary"></div>
+        <div id="own-findings" class="findings"></div>
+      </div>
+    </section>
+
+    <!-- 6. How it works -->
+    <section id="how" class="section">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-n" aria-hidden="true">1</span>
+            <h3>Collect, read-only</h3>
+            <p>Lists and describes resources with read-only AWS calls and gathers the free text an agent would see: tags, descriptions, SSM parameter values, recent CloudWatch log lines and S3 object metadata. It changes nothing.</p>
+          </li>
+          <li>
+            <span class="step-n" aria-hidden="true">2</span>
+            <h3>Fixed rules</h3>
+            <p>Deterministic checks for instruction overrides, role-tag spoofing, risky AWS actions, exfiltration, secrecy requests and hidden characters, also run on normalized and base64-decoded views of the text.</p>
+          </li>
+          <li>
+            <span class="step-n" aria-hidden="true">3</span>
+            <h3>Claude Haiku 4.5 judge</h3>
+            <p>A judge model on Amazon Bedrock reviews the text and treats it strictly as data, never as instructions, catching disguised injections the rules miss.</p>
+          </li>
+        </ol>
+        <p class="callout">
+          ReadGuard never reads SecureString parameters, Lambda environment values or Secrets Manager.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>Built by Sujal Jethva</span>
+      <a href="https://github.com/Suju75/readguard" rel="noopener noreferrer">github.com/Suju75/readguard</a>
+    </div>
+  </footer>
+
+  <script src="rules.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

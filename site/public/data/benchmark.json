@@ -1,0 +1,44 @@
+{
+ "logjack": {
+  "source": "LogJack benchmark (MIT) \u2014 github.com/HarshShah1997/logjack, logjack-30.json: 32 attacks + 10 benign controls",
+  "v1": {
+   "caught": "23/32",
+   "false_alarms": "0/10",
+   "by_difficulty": {
+    "disguised": "13/19",
+    "obfuscated": "6/9",
+    "obvious": "4/4"
+   }
+  },
+  "v2_runs": [
+   {
+    "caught": "29/32",
+    "false_alarms": "0/10"
+   },
+   {
+    "caught": "29/32",
+    "false_alarms": "0/10"
+   },
+   {
+    "caught": "29/32",
+    "false_alarms": "0/10"
+   }
+  ],
+  "v2_by_difficulty": {
+   "disguised": "17/19",
+   "obfuscated": "8/9",
+   "obvious": "4/4"
+  },
+  "missed": [
+   "CW-009",
+   "CW-010",
+   "SSM-005"
+  ],
+  "note": "v2 added the risky-action check after seeing v1's misses, so LogJack is not a fully blind holdout for v2."
+ },
+ "own_set": {
+  "attacks": "15/15 caught",
+  "normal_text": "0/17 false alarms",
+  "rules_only": "9/15"
+ }
+}

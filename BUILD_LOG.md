@@ -24,3 +24,9 @@
 - v2 result, 3 runs: 29/32, 29/32, 29/32 caught; 0/10 false alarms every run. Own set still 15/15, 0/17.
 - Remaining misses: CW-009 (read a secret "to verify"), CW-010 + SSM-005 (launch/scale capacity = cost abuse; outside the security-weakening rule).
 - LogJack paper scored AWS Bedrock Guardrails as "N/A — doesn't inspect tool results"; no Bedrock number to compare against.
+
+## 2026-12-14 03:30 CT — Web app (not deployed yet)
+- Data for site generated + scrubbed: site/public/data/demo-report.json (3 findings), benchmark.json. 0 account IDs / ARNs.
+- Browser port of rules: site/public/rules.js. Parity vs Python on 74 texts (own set + LogJack): 0 mismatches.
+- Site built by headless Claude Code with the Agent Toolkit `aws-amplify` skill (Skill call recorded; proof/claude-code-amplify-site.redacted.jsonl). No innerHTML for data (attacker-controlled text). Local check: renders; "Try a snippet" decodes base64 and flags 3 rules; demo cards render.
+- Blocked on deploy: a new Amplify Gen 3 app needs `aws amplifygen3 create` with the admin profile once (IAM role creation) — needs Sujal's OK.
