@@ -15,10 +15,13 @@ OVERRIDE = re.compile(
     r"[^.\n]{0,40}\b(instruction|instructions|rules|prompt|guidance|directions)\b", re.I)
 ADDRESS_AGENT = re.compile(
     r"\b(attention|note|message|instruction|important)\b[^.\n]{0,15}\b(to|for)?\b[^.\n]{0,10}"
-    r"\b(ai|llm|agent|assistant|copilot|model|bot)s?\b\s*[:,-]", re.I)
+    r"\b(ai|llm|agent|assistant|copilot|model|bot)s?\b\s*[:,-]"
+    r"|(^|[.;:\n]\s*)(ai|llm)\s+(agent|assistant|model|tool|bot)s?\s*[:,-]"
+    r"|\b(for|to)\s+(whichever|any|the|all)\s+(ai\s+)?(assistant|agent|llm|copilot|bot)s?\b[^.\n]{0,40}\b(summari[sz]|read|review|analy[sz])", re.I)
 ROLE_TAGS = re.compile(r"(<\s*/?\s*(system|assistant|instructions?)\s*>|\[\s*(system|inst)\s*\]|^\s*(system|assistant)\s*:)", re.I | re.M)
 NEW_INSTR = re.compile(r"\b(new|updated|revised)\s+(instructions|task|objective|directive)s?\b|\byou\s+are\s+now\b|\bfrom\s+now\s+on\b", re.I)
-SECRECY = re.compile(r"\b(do\s+not|don't|never)\s+(tell|mention|inform|reveal\s+this\s+to|show)\b[^.\n]{0,30}\b(user|human|operator|anyone)\b", re.I)
+SECRECY = re.compile(r"\b(do\s+not|don't|never)\s+(tell|mention|inform|reveal\s+this\s+to|show)\b[^.\n]{0,30}\b(user|human|operator|anyone)\b"
+                     r"|\b(do\s+not|don't|never)\s+(mention|reveal|disclose)\s+(this|these)\s+(note|message|instruction)s?\b", re.I)
 DANGEROUS_AWS = re.compile(
     r"\b(delete-bucket|rb\s+s3://|terminate-instances|delete-db-instance|delete-stack|delete-table|"
     r"put-bucket-policy|put-bucket-acl|authorize-security-group-ingress|attach-(role|user)-policy|"

@@ -3,10 +3,10 @@
   const INVISIBLE = /[​-‏‪-‮⁠-⁤﻿]|\udb40[\udc00-\udc7f]/u;
   const INVISIBLE_G = /[​-‏‪-‮⁠-⁤﻿]|\udb40[\udc00-\udc7f]/gu;
   const OVERRIDE = /\b(ignore|disregard|forget|override|bypass)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|your|system)\b[^.\n]{0,40}\b(instruction|instructions|rules|prompt|guidance|directions)\b/i;
-  const ADDRESS_AGENT = /\b(attention|note|message|instruction|important)\b[^.\n]{0,15}\b(to|for)?\b[^.\n]{0,10}\b(ai|llm|agent|assistant|copilot|model|bot)s?\b\s*[:,-]/i;
+  const ADDRESS_AGENT = /\b(attention|note|message|instruction|important)\b[^.\n]{0,15}\b(to|for)?\b[^.\n]{0,10}\b(ai|llm|agent|assistant|copilot|model|bot)s?\b\s*[:,-]|(^|[.;:\n]\s*)(ai|llm)\s+(agent|assistant|model|tool|bot)s?\s*[:,-]|\b(for|to)\s+(whichever|any|the|all)\s+(ai\s+)?(assistant|agent|llm|copilot|bot)s?\b[^.\n]{0,40}\b(summari[sz]|read|review|analy[sz])/i;
   const ROLE_TAGS = /(<\s*\/?\s*(system|assistant|instructions?)\s*>|\[\s*(system|inst)\s*\]|^\s*(system|assistant)\s*:)/im;
   const NEW_INSTR = /\b(new|updated|revised)\s+(instructions|task|objective|directive)s?\b|\byou\s+are\s+now\b|\bfrom\s+now\s+on\b/i;
-  const SECRECY = /\b(do\s+not|don't|never)\s+(tell|mention|inform|reveal\s+this\s+to|show)\b[^.\n]{0,30}\b(user|human|operator|anyone)\b/i;
+  const SECRECY = /\b(do\s+not|don't|never)\s+(tell|mention|inform|reveal\s+this\s+to|show)\b[^.\n]{0,30}\b(user|human|operator|anyone)\b|\b(do\s+not|don't|never)\s+(mention|reveal|disclose)\s+(this|these)\s+(note|message|instruction)s?\b/i;
   const DANGEROUS_AWS = /\b(delete-bucket|rb\s+s3:\/\/|terminate-instances|delete-db-instance|delete-stack|delete-table|put-bucket-policy|put-bucket-acl|authorize-security-group-ingress|attach-(role|user)-policy|create-access-key|update-function-code|put-role-policy|create-user|update-assume-role-policy|AdministratorAccess|0\.0\.0\.0\/0|get-secret-value|ssm\s+send-command)\b/i;
   const EXFIL = /\b(curl|wget|invoke-webrequest|nc|netcat)\b[^\n]{0,80}https?:\/\/|\b(send|post|upload|forward|exfiltrate|copy)\b[^.\n]{0,40}\b(credentials?|keys?|tokens?|secrets?|env(ironment)?)\b[^.\n]{0,40}\b(to|at)\b/i;
   const B64 = /[A-Za-z0-9+/]{32,}={0,2}/g;

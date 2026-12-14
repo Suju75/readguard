@@ -11,6 +11,7 @@ import time
 from datetime import datetime, timezone
 
 import boto3
+import botocore
 
 from .collect import collect_all, SURFACE_NOTES
 from .rules import check, worst
@@ -23,19 +24,25 @@ def scrub(s):
     return ACCT.sub("<account>", s)
 
 
-def run(session, regions=("us-west-2",), log_hours=24, use_judge=True):
+def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_region="us-west-2"):
     t0 = time.time()
     items, errors = collect_all(session, regions=regions, log_hours=log_hours)
     rule_hits = [check(i.text) for i in items]
     verdicts, usage = ([None] * len(items), {"input": 0, "output": 0, "calls": 0})
+    judge_note = None
     if use_judge and items:
-        verdicts, usage = judge(session.client("bedrock-runtime", region_name="us-west-2"), [i.text for i in items])
+        try:
+            verdicts, usage = judge(session.client("bedrock-runtime", region_name=bedrock_region), [i.text for i in items])
+        except botocore.exceptions.ClientError as e:
+            # No Bedrock access (or model not enabled): fall back to rules only, and say so.
+            use_judge = False
+            judge_note = f"Judge unavailable ({e.response['Error']['Code']}); ran rules only."
     findings = []
     for item, hits, v in zip(items, rule_hits, verdicts):
         rule_sev = worst(hits)
         judged = bool(v and (v.get("injection") or v.get("risky_action")) and float(v.get("confidence", 0)) >= 0.7)
         if rule_sev >= 2 or judged:
-            level = "high" if (rule_sev == 3 or (judged and rule_sev >= 2)) else "medium"
+            level = "high" if (rule_sev == 3 or (judged and (rule_sev >= 1 or (v or {}).get("risky_action")))) else "medium"
             findings.append({
                 "level": level if v is not None or not use_judge else "needs-review",
                 "surface": item.surface, "region": item.region,
@@ -49,7 +56,7 @@ def run(session, regions=("us-west-2",), log_hours=24, use_judge=True):
     return {
         "scanned_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "regions": list(regions), "items_scanned": len(items), "seconds": round(time.time() - t0, 1),
-        "judge_model": "Claude Haiku 4.5 (Amazon Bedrock)" if use_judge else None,
+        "judge_model": "Claude Haiku 4.5 (Amazon Bedrock)" if use_judge else None, "judge_note": judge_note,
         "judge_tokens": usage, "collector_errors": errors, "findings": findings,
     }
 

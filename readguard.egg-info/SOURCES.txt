@@ -1,0 +1,14 @@
+README.md
+pyproject.toml
+readguard/__init__.py
+readguard/cli.py
+readguard/collect.py
+readguard/judge.py
+readguard/rules.py
+readguard/scan.py
+readguard.egg-info/PKG-INFO
+readguard.egg-info/SOURCES.txt
+readguard.egg-info/dependency_links.txt
+readguard.egg-info/entry_points.txt
+readguard.egg-info/requires.txt
+readguard.egg-info/top_level.txt

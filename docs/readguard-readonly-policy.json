@@ -1,0 +1,34 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadAgentReadableText",
+      "Effect": "Allow",
+      "Action": [
+        "tag:GetResources",
+        "lambda:ListFunctions",
+        "iam:ListRoles",
+        "ec2:DescribeSecurityGroups",
+        "cloudformation:DescribeStacks",
+        "ssm:DescribeParameters",
+        "ssm:GetParameters",
+        "logs:DescribeLogGroups",
+        "logs:FilterLogEvents",
+        "s3:ListAllMyBuckets",
+        "s3:GetBucketLocation",
+        "s3:ListBucket",
+        "s3:GetObject"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "OptionalJudge",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": [
+        "arn:aws:bedrock:*:*:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+        "arn:aws:bedrock:us-*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0"
+      ]
+    }
+  ]
+}

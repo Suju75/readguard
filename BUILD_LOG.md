@@ -34,3 +34,9 @@
 ## 2026-12-14 03:40 CT — Deployed
 - With Sujal's OK: `aws amplifygen3 create --name readguard` once with profile admin (Basic $0 plan). amplify.jsonc has no IDs.
 - Deploys with profile personal: preview 4.1 s, production 3.8 s. Live: https://readguard.amplify.app (200).
+
+## 2026-12-14 03:55 CT — CLI, README, policy
+- `readguard scan` CLI (pip-installable, exit 1 on findings, `--no-judge` = $0, falls back to rules-only if Bedrock is unavailable). Live: 100 items, 3/3 planted caught, 24.7 s.
+- Found: rules-only caught 0/3 planted. Added 2 rule patterns ("AI agent:" address, "do not mention this note") — tuned on own examples, not independent. Rules-only now 2/3 on account, own set 10/15; LogJack unchanged (rules 6/32, combined 29/32); false alarms still 0/17 and 0/10. Browser rules parity: 77/77.
+- Severity: judge-flagged + risky_action or any rule hit → high.
+- README (results + caveats), MIT LICENSE, least-privilege IAM policy (docs/), demo report regenerated with v2, redeployed.

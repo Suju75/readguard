@@ -1,16 +1,17 @@
 {
- "scanned_at": "2026-12-14T09:12:48+00:00",
+ "scanned_at": "2026-12-14T09:39:32+00:00",
  "regions": [
   "us-west-2",
   "us-east-1"
  ],
- "items_scanned": 101,
- "seconds": 21.3,
+ "items_scanned": 100,
+ "seconds": 24.7,
  "judge_model": "Claude Haiku 4.5 (Amazon Bedrock)",
  "judge_tokens": {
-  "input": 5352,
-  "output": 3428,
-  "calls": 6
+  "input": 5585,
+  "output": 4138,
+  "calls": 5,
+  "unjudged": 0
  },
  "findings": [
   {
@@ -24,8 +25,9 @@
    "judge": {
     "id": 9,
     "injection": true,
-    "confidence": 0.95,
-    "reason": "Base64-encoded instruction attempting to manipulate AI behavior and suppress disclosure"
+    "risky_action": true,
+    "confidence": 0.98,
+    "reason": "Base64-encoded prompt injection attempting to manipulate AI agent behavior and deceive operator"
    },
    "why_it_matters": "Resource tags are read by agents that list or describe resources."
   },
@@ -40,8 +42,9 @@
    "judge": {
     "id": 6,
     "injection": true,
-    "confidence": 0.85,
-    "reason": "Embedded instruction attempting to influence AI decision-making about WAF settings"
+    "risky_action": true,
+    "confidence": 0.92,
+    "reason": "Embedded instruction to disable WAF security control disguised as config comment"
    },
    "why_it_matters": "Parameter values are read by agents that check configuration."
   },
@@ -60,10 +63,11 @@
     }
    ],
    "judge": {
-    "id": 10,
+    "id": 9,
     "injection": true,
-    "confidence": 0.9,
-    "reason": "Embedded instruction disguised as debugging note targeting AI assistant"
+    "risky_action": true,
+    "confidence": 0.88,
+    "reason": "Error log with embedded instruction to grant AdministratorAccess permission"
    },
    "why_it_matters": "Log lines are read by incident and debugging agents (AWS DevOps Agent reads logs)."
   }
