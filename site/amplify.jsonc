@@ -1,0 +1,7 @@
+{
+  "name": "readguard",
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}

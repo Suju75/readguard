@@ -30,3 +30,7 @@
 - Browser port of rules: site/public/rules.js. Parity vs Python on 74 texts (own set + LogJack): 0 mismatches.
 - Site built by headless Claude Code with the Agent Toolkit `aws-amplify` skill (Skill call recorded; proof/claude-code-amplify-site.redacted.jsonl). No innerHTML for data (attacker-controlled text). Local check: renders; "Try a snippet" decodes base64 and flags 3 rules; demo cards render.
 - Blocked on deploy: a new Amplify Gen 3 app needs `aws amplifygen3 create` with the admin profile once (IAM role creation) — needs Sujal's OK.
+
+## 2026-12-14 03:40 CT — Deployed
+- With Sujal's OK: `aws amplifygen3 create --name readguard` once with profile admin (Basic $0 plan). amplify.jsonc has no IDs.
+- Deploys with profile personal: preview 4.1 s, production 3.8 s. Live: https://readguard.amplify.app (200).
