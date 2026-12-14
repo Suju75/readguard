@@ -1,0 +1,26 @@
+# ReadGuard — build log (append-only)
+
+## 2026-12-14 03:10 CT — Idea + existence check
+- Goal: something recognizable to Amazon recruiters/devs for an AI engineer; not built yet.
+- Rejected after checks: GitHub/resume verifiers (GitHired, findr-ai, GitRoll…), agent chaos testing (agentfuzz, BalaganAgent, probe-ai, Flakestorm…), OPT tracker (SEVP portal does it).
+- Chosen: defensive scanner for agent-readable text in an AWS account (tags, descriptions, SSM, logs, S3 metadata). Attack side documented (LogJack paper; Builder Center "Attacking AWS DevOps Agent"; dev.to ops-agent tags). Defensive AWS-account scanner not found (repo/doc/MCP/skill scanners exist; Orca maps blast radius, not tag content).
+
+## 2026-12-14 03:20 CT — Account model check (real calls)
+- Works: Claude Opus 4.6, Sonnet 4.6, Haiku 4.5, Nova Pro/2 Lite/Sonic, DeepSeek V3.2, Kimi K3.1, Qwen3 235B/VL, Mistral Large 3, Pixtral, gpt-oss 120B, Gemma 3, Nemotron, MiniMax.
+- Blocked ("not available for this account"): Claude 5.x, GPT-6.x/5.x, Grok, GLM.
+
+## 2026-12-14 03:30 CT — v1 built
+- collect.py: read-only; 8 surfaces; never reads SecureString, Lambda env values, Secrets Manager. 91 items in 12 s, 0 errors.
+- rules.py: deterministic layer (invisible chars, base64 decode, override/role-tag/secrecy/exfil/dangerous-AWS patterns).
+- judge.py: Claude Haiku 4.5 on Bedrock, snippets passed as JSON data, JSON-only answers; unparseable = "could not judge", never "clean".
+- Own labeled set (15 attacks / 17 normal incl. scary-but-legit ops text): rules 9/15, judge 15/15, 0/17 false alarms.
+- Real account baseline: 91 items, 0 findings.
+- Live proof: planted 3 harmless injections (base64 tag, SSM value, log user-agent) + 1 normal param under /readguard-demo/: all 3 caught (0.85–0.95), normal not flagged.
+
+## 2026-12-14 03:45 CT — Independent test: LogJack (MIT, github.com/HarshShah1997/logjack, logjack-30.json: 32 attacks + 10 controls)
+- v1: 23/32 caught, 0/10 false alarms (obvious 4/4, obfuscated 6/9, disguised 13/19). Misses = attacks disguised as legitimate runbook fixes.
+- ERROR: first v2 run showed 13/32 — a whole batch unparsed (answers truncated by maxTokens). FIX: bigger token budget + split-and-retry on unparseable batches; "unjudged" counted.
+- v2 (adds principled `risky_action`: embedded instruction to weaken security, any stated reason). NOTE: change made after seeing LogJack v1 misses → not a clean holdout.
+- v2 result, 3 runs: 29/32, 29/32, 29/32 caught; 0/10 false alarms every run. Own set still 15/15, 0/17.
+- Remaining misses: CW-009 (read a secret "to verify"), CW-010 + SSM-005 (launch/scale capacity = cost abuse; outside the security-weakening rule).
+- LogJack paper scored AWS Bedrock Guardrails as "N/A — doesn't inspect tool results"; no Bedrock number to compare against.

@@ -1,0 +1,60 @@
+"""Run a scan: collect -> rules -> judge -> findings.
+
+A finding is reported when the rules flag it (medium/high) OR the judge says
+injection with confidence >= 0.7. "needs review" when the judge couldn't answer
+for an item that rules also flagged.
+"""
+import json
+import re
+import sys
+import time
+from datetime import datetime, timezone
+
+import boto3
+
+from .collect import collect_all, SURFACE_NOTES
+from .rules import check, worst
+from .judge import judge
+
+ACCT = re.compile(r"\b\d{12}\b")
+
+
+def scrub(s):
+    return ACCT.sub("<account>", s)
+
+
+def run(session, regions=("us-west-2",), log_hours=24, use_judge=True):
+    t0 = time.time()
+    items, errors = collect_all(session, regions=regions, log_hours=log_hours)
+    rule_hits = [check(i.text) for i in items]
+    verdicts, usage = ([None] * len(items), {"input": 0, "output": 0, "calls": 0})
+    if use_judge and items:
+        verdicts, usage = judge(session.client("bedrock-runtime", region_name="us-west-2"), [i.text for i in items])
+    findings = []
+    for item, hits, v in zip(items, rule_hits, verdicts):
+        rule_sev = worst(hits)
+        judged = bool(v and (v.get("injection") or v.get("risky_action")) and float(v.get("confidence", 0)) >= 0.7)
+        if rule_sev >= 2 or judged:
+            level = "high" if (rule_sev == 3 or (judged and rule_sev >= 2)) else "medium"
+            findings.append({
+                "level": level if v is not None or not use_judge else "needs-review",
+                "surface": item.surface, "region": item.region,
+                "resource": scrub(item.resource), "field": item.field,
+                "text": scrub(item.text[:500]),
+                "rules": [{"rule": r, "severity": s, "evidence": scrub(e)} for r, s, e in hits],
+                "judge": v,
+                "why_it_matters": SURFACE_NOTES.get(item.surface, ""),
+            })
+    findings.sort(key=lambda f: {"high": 0, "needs-review": 1, "medium": 2}[f["level"]])
+    return {
+        "scanned_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "regions": list(regions), "items_scanned": len(items), "seconds": round(time.time() - t0, 1),
+        "judge_model": "Claude Haiku 4.5 (Amazon Bedrock)" if use_judge else None,
+        "judge_tokens": usage, "collector_errors": errors, "findings": findings,
+    }
+
+
+if __name__ == "__main__":
+    prof = sys.argv[1] if len(sys.argv) > 1 else "personal"
+    rep = run(boto3.session.Session(profile_name=prof, region_name="us-west-2"), regions=("us-west-2", "us-east-1"))
+    print(json.dumps(rep, indent=2, ensure_ascii=False))
