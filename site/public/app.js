@@ -343,6 +343,12 @@
     });
     setupDrop();
 
+    // ?example=obvious|base64|normal pre-fills Try it (handy for sharing a link to a result).
+    try {
+      const ex = new URLSearchParams(window.location.search).get("example");
+      if (ex && Object.prototype.hasOwnProperty.call(EXAMPLES, ex)) { $("snippet").value = EXAMPLES[ex]; runSnippet(); }
+    } catch (e) { /* ignore */ }
+
     loadJSON("data/benchmark.json")
       .then(function (b) { renderHero(b); renderBenchmark(b); })
       .catch(function (e) {

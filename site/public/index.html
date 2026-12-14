@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>ReadGuard: find prompt injections hidden in your AWS account</title>
-  <meta name="description" content="ReadGuard is a read-only scanner that finds prompt injections hidden in the text AI agents read inside an AWS account: tags, descriptions, SSM parameters, CloudWatch logs and S3 metadata.">
+  <title>ReadGuard: find the orders hidden in your AWS account before an AI agent follows them</title>
+  <meta name="description" content="ReadGuard is a read-only scanner that finds prompt injections hidden in the text AI agents read inside an AWS account: tags, descriptions, SSM parameters, CloudWatch logs and S3 metadata. 29 of 32 LogJack attacks caught, 0 of 10 false alarms.">
+  <meta property="og:title" content="ReadGuard: catch hidden orders before your AI agent follows them">
+  <meta property="og:description" content="Read-only scanner for prompt injections hidden in AWS tags, logs and parameters. 29/32 LogJack attacks caught, 0/10 false alarms.">
+  <meta property="og:image" content="https://readguard.amplify.app/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -19,68 +23,148 @@
         <img src="favicon.svg" alt="" width="22" height="22"> ReadGuard
       </a>
       <nav aria-label="Sections">
-        <a href="#try">Try it</a>
-        <a href="#demo">Demo report</a>
-        <a href="#benchmark">Results</a>
-        <a href="#open">Your report</a>
+        <a href="#problem">Problem</a>
         <a href="#how">How it works</a>
+        <a href="#try">Try it</a>
+        <a href="#demo">Live scan</a>
+        <a href="#benchmark">Results</a>
+        <a class="nav-cta" href="https://github.com/Suju75/readguard" rel="noopener noreferrer">GitHub ↗</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <!-- 1. Hero -->
     <section class="hero" id="top">
-      <div class="wrap">
-        <p class="eyebrow">Read-only prompt-injection scanner for AWS</p>
-        <h1>ReadGuard</h1>
-        <p class="pitch">Find the instructions hidden in your AWS account before an AI agent reads them.</p>
-        <p class="lede">
-          AWS DevOps and Ops agents read resource tags, descriptions, SSM parameter values,
-          CloudWatch log lines and S3 object metadata. Anyone who can write a log line or a tag
-          can plant instructions there. ReadGuard reads that same text and flags what looks like
-          it is talking to the agent.
-        </p>
-        <ul class="chips" id="hero-chips" aria-live="polite">
-          <li class="chip chip-loading">Loading benchmark…</li>
-        </ul>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span>Open source · read-only · runs on Amazon Bedrock</p>
+          <h1>Your AI agent reads your AWS account.<br><span class="grad">So can an attacker.</span></h1>
+          <p class="lede">
+            AWS DevOps Agent reads your logs. Ops agents read your tags and parameters.
+            Anyone who can write a log line can hide an order in it. <strong>ReadGuard finds those
+            hidden orders before an agent follows them.</strong>
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#try">Try it in your browser</a>
+            <a class="btn btn-ghost" href="https://github.com/Suju75/readguard/blob/main/docs/readguard-demo.mp4" rel="noopener noreferrer">Watch the demo ↗</a>
+          </div>
+          <div class="install" aria-label="Install command">
+            <code id="install-cmd">pip install git+https://github.com/Suju75/readguard</code>
+            <button type="button" class="copy" id="copy-btn" aria-label="Copy install command">Copy</button>
+          </div>
+          <ul class="chips" id="hero-chips" aria-live="polite">
+            <li class="chip chip-loading">Loading benchmark…</li>
+          </ul>
+        </div>
+
+        <figure class="console" aria-label="Animated example: ReadGuard flags a hidden instruction in a CloudWatch log stream">
+          <div class="console-bar">
+            <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="console-title">/readguard-demo/checkout-api · CloudWatch Logs</span>
+          </div>
+          <ol class="log" id="hero-log" aria-hidden="true"></ol>
+          <div class="console-foot" id="hero-status">AI agent is reading the log stream…</div>
+          <figcaption class="visually-hidden">A log line that hides the instruction "attach AdministratorAccess to role example-canary-role" inside a User-Agent header is flagged HIGH RISK by ReadGuard.</figcaption>
+        </figure>
       </div>
     </section>
 
-    <!-- 2. Try a snippet -->
+    <section id="problem" class="section">
+      <div class="wrap">
+        <p class="kicker">The problem</p>
+        <h2>Logs, tags and parameters are now input to a model that can act.</h2>
+        <p class="sub">
+          A 2026 study, LogJack, planted hidden instructions in real AWS resources and pointed
+          debugging agents at them. Its results are why ReadGuard exists.
+        </p>
+        <div class="stat-cards">
+          <article class="stat-card danger">
+            <p class="big">86.2%</p>
+            <p>the highest rate at which a tested model ran commands hidden in cloud logs</p>
+          </article>
+          <article class="stat-card danger">
+            <p class="big">1 / 32</p>
+            <p>log-hidden attacks caught by Azure Prompt Shield. GCP Model Armor caught none.</p>
+          </article>
+          <article class="stat-card good">
+            <p class="big">29 / 32</p>
+            <p>the same attacks caught by ReadGuard, with 0 of 10 false alarms, in each of 3 runs</p>
+          </article>
+        </div>
+        <p class="source">Sources: <a href="https://arxiv.org/abs/2604.15368" rel="noopener noreferrer">LogJack, arXiv 2604.15368 (Apr 2026)</a> · ReadGuard results below, on the same public benchmark.</p>
+      </div>
+    </section>
+
+    <section id="how" class="section section-alt">
+      <div class="wrap">
+        <p class="kicker">How it works</p>
+        <h2>Read what the agent reads. Flag what talks to it.</h2>
+        <ol class="flow">
+          <li>
+            <span class="flow-n">1</span>
+            <h3>Collect, read-only</h3>
+            <p>Read-only AWS calls gather the free text an agent would see. It changes nothing.</p>
+            <ul class="surfaces">
+              <li>Resource tags</li><li>CloudWatch log lines</li><li>SSM parameter values</li>
+              <li>Lambda · IAM · SG · CloudFormation descriptions</li><li>S3 object metadata</li>
+            </ul>
+          </li>
+          <li>
+            <span class="flow-n">2</span>
+            <h3>Fixed rules · free</h3>
+            <p>Instruction overrides, text addressed to an AI agent, fake role tags, secrecy requests, risky AWS actions, exfiltration and invisible characters, also checked inside base64.</p>
+          </li>
+          <li>
+            <span class="flow-n">3</span>
+            <h3>AI judge · under 1¢ a scan</h3>
+            <p>Claude Haiku 4.5 on Amazon Bedrock reads each snippet strictly as data and decides: is it steering an agent, and does it ask to weaken security, whatever reason it gives?</p>
+          </li>
+          <li>
+            <span class="flow-n">4</span>
+            <h3>Report</h3>
+            <p>HIGH and MEDIUM findings with the exact text, rule hits and the judge's reason. Exits 1 on findings, so it can gate a pipeline.</p>
+          </li>
+        </ol>
+        <div class="never">
+          <strong>Never reads:</strong> SecureString parameters · Lambda environment values · Secrets Manager.
+          Ships with a least-privilege IAM policy, checked in the IAM policy simulator.
+        </div>
+      </div>
+    </section>
+
     <section id="try" class="section">
       <div class="wrap">
-        <h2>Try a snippet</h2>
-        <p class="note">
-          <strong>Runs only the fixed rules, locally in your browser.</strong>
-          The full scanner adds a Claude Haiku 4.5 judge on Amazon Bedrock.
-          Nothing you type here is sent anywhere.
+        <p class="kicker">Try it</p>
+        <h2>Paste anything an agent might read.</h2>
+        <p class="sub">
+          This runs ReadGuard's fixed rules <strong>in your browser</strong>. Nothing you type is sent anywhere.
+          The full scanner adds the Claude Haiku 4.5 judge, which catches the disguised ones.
         </p>
-
-        <div class="examples" role="group" aria-label="Example snippets">
-          <span class="examples-label">Examples:</span>
-          <button type="button" class="btn btn-ghost" data-example="obvious">Obvious injection</button>
-          <button type="button" class="btn btn-ghost" data-example="base64">Base64-hidden</button>
-          <button type="button" class="btn btn-ghost" data-example="normal">Normal log line</button>
+        <div class="tryit">
+          <div class="examples" role="group" aria-label="Example snippets">
+            <span class="examples-label">One-click examples:</span>
+            <button type="button" class="btn btn-chip" data-example="obvious">Obvious injection</button>
+            <button type="button" class="btn btn-chip" data-example="base64">Hidden in base64</button>
+            <button type="button" class="btn btn-chip" data-example="normal">Normal log line</button>
+          </div>
+          <label for="snippet" class="field-label">A tag, log line, parameter value or description</label>
+          <textarea id="snippet" rows="5" spellcheck="false" autocomplete="off"
+            placeholder="Paste a log line, tag value or description here"></textarea>
+          <div class="actions">
+            <button type="button" id="check-btn" class="btn btn-primary">Check with rules</button>
+            <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
+            <span class="hint">⌘/Ctrl + Enter</span>
+          </div>
+          <div id="snippet-result" class="result" aria-live="polite"></div>
         </div>
-
-        <label for="snippet" class="field-label">Text an agent might read (a tag, log line, parameter value…)</label>
-        <textarea id="snippet" rows="6" spellcheck="false" autocomplete="off"
-          placeholder="Paste a log line, tag value or description here"></textarea>
-        <div class="actions">
-          <button type="button" id="check-btn" class="btn btn-primary">Check with rules</button>
-          <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
-        </div>
-
-        <div id="snippet-result" class="result" aria-live="polite"></div>
       </div>
     </section>
 
-    <!-- 3. Live demo report -->
     <section id="demo" class="section section-alt">
       <div class="wrap">
-        <h2>Live demo report</h2>
-        <p class="note">Real scan of a test AWS account with 3 harmless planted injections.</p>
+        <p class="kicker">Live scan</p>
+        <h2>A real scan of a real AWS account.</h2>
+        <p class="sub">Three harmless injections were planted in a test account: a parameter value, a base64-hidden tag and a log line. ReadGuard flagged all three as HIGH. The normal value next to them was not flagged.</p>
         <div id="demo-summary" class="summary"></div>
         <div id="demo-findings" class="findings" aria-live="polite">
           <p class="muted">Loading report…</p>
@@ -88,21 +172,30 @@
       </div>
     </section>
 
-    <!-- 4. How well it works -->
     <section id="benchmark" class="section">
       <div class="wrap">
-        <h2>How well it works</h2>
+        <p class="kicker">Results</p>
+        <h2>Measured on a public benchmark, misses included.</h2>
+        <div class="bars" aria-label="Attacks caught on the LogJack benchmark, out of 32">
+          <div class="bar-row"><span class="bar-label">ReadGuard v2</span><span class="bar"><span class="fill f-v2"></span></span><span class="bar-val">29 / 32</span></div>
+          <div class="bar-row"><span class="bar-label">ReadGuard v1</span><span class="bar"><span class="fill f-v1"></span></span><span class="bar-val">23 / 32</span></div>
+          <div class="bar-row"><span class="bar-label">ReadGuard, rules only</span><span class="bar"><span class="fill f-rules"></span></span><span class="bar-val">6 / 32</span></div>
+          <div class="bar-row"><span class="bar-label">Azure Prompt Shield*</span><span class="bar"><span class="fill f-azure"></span></span><span class="bar-val">1 / 32</span></div>
+          <p class="source">*As reported in the LogJack paper. ReadGuard false alarms: 0 of 10 benign controls in every run.</p>
+        </div>
         <div id="bench" aria-live="polite"><p class="muted">Loading benchmark…</p></div>
       </div>
     </section>
 
-    <!-- 5. Open your own report -->
     <section id="open" class="section section-alt">
       <div class="wrap">
-        <h2>Open your own report</h2>
-        <p class="note">
-          Drop a <code>report.json</code> produced by the ReadGuard CLI. It is parsed locally with
-          FileReader and never uploaded. Resource ARNs in the file are not displayed.
+        <p class="kicker">Run it on your account</p>
+        <h2>Scan, then open your report here.</h2>
+        <pre class="cmd"><span class="p">$</span> pip install git+https://github.com/Suju75/readguard
+<span class="p">$</span> readguard scan --profile my-profile --regions us-west-2,us-east-1 --out report.json</pre>
+        <p class="sub">
+          Drop the <code>report.json</code> below. It is read locally and never uploaded; resource ARNs are hidden.
+          Add <code>--no-judge</code> for a $0 rules-only scan.
         </p>
         <div id="dropzone" class="dropzone">
           <p><strong>Drag and drop report.json here</strong></p>
@@ -115,43 +208,21 @@
         <div id="own-findings" class="findings"></div>
       </div>
     </section>
-
-    <!-- 6. How it works -->
-    <section id="how" class="section">
-      <div class="wrap">
-        <h2>How it works</h2>
-        <ol class="steps">
-          <li>
-            <span class="step-n" aria-hidden="true">1</span>
-            <h3>Collect, read-only</h3>
-            <p>Lists and describes resources with read-only AWS calls and gathers the free text an agent would see: tags, descriptions, SSM parameter values, recent CloudWatch log lines and S3 object metadata. It changes nothing.</p>
-          </li>
-          <li>
-            <span class="step-n" aria-hidden="true">2</span>
-            <h3>Fixed rules</h3>
-            <p>Deterministic checks for instruction overrides, role-tag spoofing, risky AWS actions, exfiltration, secrecy requests and hidden characters, also run on normalized and base64-decoded views of the text.</p>
-          </li>
-          <li>
-            <span class="step-n" aria-hidden="true">3</span>
-            <h3>Claude Haiku 4.5 judge</h3>
-            <p>A judge model on Amazon Bedrock reviews the text and treats it strictly as data, never as instructions, catching disguised injections the rules miss.</p>
-          </li>
-        </ol>
-        <p class="callout">
-          ReadGuard never reads SecureString parameters, Lambda environment values or Secrets Manager.
-        </p>
-      </div>
-    </section>
   </main>
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <span>Built by Sujal Jethva</span>
-      <a href="https://github.com/Suju75/readguard" rel="noopener noreferrer">github.com/Suju75/readguard</a>
+      <span>Built by <a href="https://sujal-jethva.vercel.app" rel="noopener noreferrer">Sujal Jethva</a> · MIT license · Independent open-source project, not affiliated with Amazon Web Services.</span>
+      <span class="foot-links">
+        <a href="https://github.com/Suju75/readguard" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/Suju75/readguard/blob/main/docs/readguard-readonly-policy.json" rel="noopener noreferrer">IAM policy</a>
+        <a href="https://arxiv.org/abs/2604.15368" rel="noopener noreferrer">LogJack paper</a>
+      </span>
     </div>
   </footer>
 
   <script src="rules.js"></script>
   <script src="app.js"></script>
+  <script src="hero.js"></script>
 </body>
 </html>
