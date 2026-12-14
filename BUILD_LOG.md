@@ -55,3 +55,8 @@
 - Product images (docs/images) taken from the live site by headless Chrome.
 - Demo video rebuilt (1:13): title card, Playwright recording of the site, real terminal scan with the 24.5 s scan wait cut, end card.
 - Portfolio updated with the new screenshots.
+
+## 2026-12-14 04:55 CT — Published
+- Builder Center article published (5 tags, cover, 3 images; added aha / tip / learned / who-it-is-for section to meet hackathon article rules): https://builder.aws.com/content/3NSd6MGbl7ebWYip3PruUaAyNld/
+- Hackathon entry (Amplify Your Ideas) switched from Day-One Lab to ReadGuard, category #commercial-potential: https://builder.aws.com/project/3NNNM7RGJo7gUihJ9WKKGFt0lA8/
+- Note: Builder Center image upload silently rejects the Try-it screenshot (it shows literal injection text); used the how-it-works image instead.
