@@ -40,3 +40,7 @@
 - Found: rules-only caught 0/3 planted. Added 2 rule patterns ("AI agent:" address, "do not mention this note") — tuned on own examples, not independent. Rules-only now 2/3 on account, own set 10/15; LogJack unchanged (rules 6/32, combined 29/32); false alarms still 0/17 and 0/10. Browser rules parity: 77/77.
 - Severity: judge-flagged + risky_action or any rule hit → high.
 - README (results + caveats), MIT LICENSE, least-privilege IAM policy (docs/), demo report regenerated with v2, redeployed.
+
+## 2026-12-14 04:00 CT — Policy verified + demo refreshed
+- IAM policy simulator: 13 needed read actions allowed; s3:PutObject, iam:CreateUser, ssm:PutParameter, secretsmanager:GetSecretValue denied.
+- Demo report regenerated after severity fix (3/3 HIGH), redeployed.
