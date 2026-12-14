@@ -8,6 +8,8 @@ ReadGuard is a read-only scanner for that text.
 
 **Live demo:** https://readguard.amplify.app · **Demo video (1:13):** [docs/readguard-demo.mp4](docs/readguard-demo.mp4)
 
+**Write-up:** [AWS Builder Center article](https://builder.aws.com/content/3NSd6MGbl7ebWYip3PruUaAyNld/readguard-catching-the-orders-hidden-in-your-aws-account-before-an-ai-agent-follows-them) · **Hackathon entry:** [Amplify Your Ideas](https://builder.aws.com/project/3NNNM7RGJo7gUihJ9WKKGFt0lA8/readguard-catch-the-orders-hidden-in-your-aws-account-before-an-ai-agent-follows-them)
+
 ![ReadGuard flags a hidden instruction in a CloudWatch log line](docs/images/hero.png) (try a snippet in your browser, see a real scan, open your own report — nothing is uploaded)
 
 ## How it works
