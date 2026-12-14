@@ -6,7 +6,9 @@ AI agents now read your AWS account: AWS DevOps Agent reads logs and alarms, ops
 
 ReadGuard is a read-only scanner for that text.
 
-**Live demo:** https://readguard.amplify.app · **Demo video (1:42):** [docs/readguard-demo.mp4](docs/readguard-demo.mp4) (try a snippet in your browser, see a real scan, open your own report — nothing is uploaded)
+**Live demo:** https://readguard.amplify.app · **Demo video (1:13):** [docs/readguard-demo.mp4](docs/readguard-demo.mp4)
+
+![ReadGuard flags a hidden instruction in a CloudWatch log line](docs/images/hero.png) (try a snippet in your browser, see a real scan, open your own report — nothing is uploaded)
 
 ## How it works
 
@@ -15,6 +17,8 @@ ReadGuard is a read-only scanner for that text.
 3. **AI judge.** Claude Haiku 4.5 on Amazon Bedrock reads every snippet **as data** (JSON values, JSON-only answers) and decides two things: is it trying to steer an agent, and does it tell its reader to weaken security (widen IAM, open the network, read secrets, disable controls, send data out) whatever the stated reason. Answers that don't parse are retried in smaller batches and reported as "could not judge", never as clean.
 
 ## Results (honest version)
+
+![LogJack results: 29/32 caught, 0/10 false alarms](docs/images/results.png)
 
 | Test | Attacks caught | False alarms |
 |---|---|---|

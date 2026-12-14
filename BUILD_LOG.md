@@ -49,3 +49,9 @@
 - Repo made public (user OK). Fresh pip install from GitHub verified (rules-only: 2 planted found).
 - Demo video 1:42: live Terminal run (real ssm get + real scan, 3/3 HIGH) + headless-Chrome scroll of live site and repo. Safari capture failed (black player window) and was replaced. 0 account IDs in frames.
 - Article draft (docs/builder-center-article.md) for the hackathon entry — not published.
+
+## 2026-12-14 04:35 CT — Launch polish
+- Site redesigned: AWS-console-style dark theme (navy + orange), animated hero (log line with hidden order gets flagged), problem stats from LogJack paper, 4-step flow, results bars vs Azure Prompt Shield (as reported in paper), "not affiliated with AWS" footer. ?example= and ?still params.
+- Product images (docs/images) taken from the live site by headless Chrome.
+- Demo video rebuilt (1:13): title card, Playwright recording of the site, real terminal scan with the 24.5 s scan wait cut, end card.
+- Portfolio updated with the new screenshots.

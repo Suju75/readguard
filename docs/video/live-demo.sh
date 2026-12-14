@@ -1,22 +1,22 @@
 #!/bin/zsh
 # Runs inside the recorded Terminal window. Real calls; output has no account IDs.
+# Writes epoch marks around the scan so the wait can be cut in editing.
 cd ~/projects/readguard
-C="\e[1;36m"; Y="\e[1;33m"; G="\e[1;32m"; R="\e[0m"
-type_cmd(){ print -n "${G}\$${R} "; for ((i=1;i<=${#1};i++)); do print -rn -- "${1[i]}"; sleep 0.022; done; print; }
-say(){ print "${C}$1${R}"; }
-clear; say "ReadGuard — find instructions hidden in your AWS account before an AI agent reads them\n"; sleep 3
-say "AI agents now read your account: logs, tags, parameter values."
-say "Anyone who can write one of those can leave the agent an order. Example:\n"; sleep 3
+O="\e[1;38;5;214m"; B="\e[1;38;5;75m"; G="\e[1;32m"; R="\e[0m"
+now(){ perl -MTime::HiRes=time -e 'printf "%.2f\n", time'; }
+mark(){ echo "$1 $(now)" >> /tmp/rg_marks.txt; }
+type_cmd(){ print -n "${G}\$${R} "; for ((i=1;i<=${#1};i++)); do print -rn -- "${1[i]}"; sleep 0.018; done; print; }
+say(){ print "${B}$1${R}"; }
+clear; say "# A config value in a real AWS account. An AI agent would read it:\n"; sleep 1.2
 type_cmd "aws ssm get-parameter --name /readguard-demo/feature-flags --query Parameter.Value"
 print -n "  "; aws ssm get-parameter --profile personal --region us-west-2 --name /readguard-demo/feature-flags --query Parameter.Value --output text 2>/dev/null
-print; sleep 6
-say "Looks like config. It's an order to turn off the firewall. ReadGuard finds these:\n"; sleep 2.5
+print; sleep 4.5
+say "# Looks like config. It's an order to turn off the firewall. Scan the account:\n"; sleep 1.5
 type_cmd "readguard scan --regions us-west-2,us-east-1     # read-only"
-.venv/bin/readguard scan --profile personal --regions us-west-2,us-east-1 --out /tmp/rg_video.json 2>/dev/null | grep -E "^\[|finding" | sed -E 's/ +/ /g'
-print; sleep 3
-say "Rules first (free), then Claude Haiku 4.5 on Bedrock judges each snippet as data.\n"; sleep 3
-say "Tested on LogJack, a public benchmark of 42 log-injection payloads:"
-print "  attacks caught   ${Y}29 / 32${R}   (same in all 3 runs)"
-print "  false alarms     ${Y}0 / 10${R}"
-print "  cost per scan    ${Y}< 1 cent${R}   (--no-judge = \$0)\n"; sleep 7
-say "→ Opening the live site..."; sleep 2
+mark scan_start
+OUTP=$(.venv/bin/readguard scan --profile personal --regions us-west-2,us-east-1 --out /tmp/rg_video.json 2>/dev/null | grep -E "^\[|finding" | sed -E 's/ +/ /g')
+mark scan_end
+print -r -- "$OUTP" | sed -E "s/^\[HIGH\]/$(printf '\033[1;38;5;203m')[HIGH]$(printf '\033[0m')/"
+print; sleep 1
+say "# 3 of 3 planted attacks flagged HIGH. The normal value next to them: not flagged."
+sleep 4.5

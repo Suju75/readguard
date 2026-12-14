@@ -8,7 +8,7 @@ So I built ReadGuard, a read-only scanner that reads the same text an agent woul
 
 - Live demo: https://readguard.amplify.app
 - Code (MIT): https://github.com/Suju75/readguard
-- Demo video (1:42): https://github.com/Suju75/readguard/blob/main/docs/readguard-demo.mp4
+- Demo video (1:13): https://github.com/Suju75/readguard/blob/main/docs/readguard-demo.mp4
 
 ## What it reads
 
