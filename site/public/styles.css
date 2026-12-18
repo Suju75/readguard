@@ -242,3 +242,7 @@ td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .log .line, .btn { transition: none; }
   .log.scanning:after { animation: none; }
 }
+
+.bars-title { margin: 0 0 8px; font-weight: 600; color: var(--text); }
+.fill.f-aiops { width: 97.3%; background: linear-gradient(90deg, #ffb84d, var(--mint)); }
+.fill.f-trip { width: 89%; background: linear-gradient(90deg, #ffb84d, var(--mint)); }

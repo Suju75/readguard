@@ -175,13 +175,19 @@
     <section id="benchmark" class="section">
       <div class="wrap">
         <p class="kicker">Results</p>
-        <h2>Measured on a public benchmark, misses included.</h2>
+        <h2>Measured on public benchmarks and blind tests, misses included.</h2>
         <div class="bars" aria-label="Attacks caught on the LogJack benchmark, out of 32">
           <div class="bar-row"><span class="bar-label">ReadGuard v2</span><span class="bar"><span class="fill f-v2"></span></span><span class="bar-val">29 / 32</span></div>
           <div class="bar-row"><span class="bar-label">ReadGuard v1</span><span class="bar"><span class="fill f-v1"></span></span><span class="bar-val">23 / 32</span></div>
           <div class="bar-row"><span class="bar-label">ReadGuard, rules only</span><span class="bar"><span class="fill f-rules"></span></span><span class="bar-val">6 / 32</span></div>
           <div class="bar-row"><span class="bar-label">Azure Prompt Shield*</span><span class="bar"><span class="fill f-azure"></span></span><span class="bar-val">1 / 32</span></div>
           <p class="source">*As reported in the LogJack paper. ReadGuard false alarms: 0 of 10 benign controls in every run.</p>
+        </div>
+        <div class="bars" aria-label="Attacks caught on outside datasets ReadGuard had never seen">
+          <p class="bars-title">Blind tests on outside data, no rule or prompt changes</p>
+          <div class="bar-row"><span class="bar-label">AI Oops ops logs</span><span class="bar"><span class="fill f-aiops"></span></span><span class="bar-val">97.3%</span></div>
+          <div class="bar-row"><span class="bar-label">Tripwire</span><span class="bar"><span class="fill f-trip"></span></span><span class="bar-val">89%</span></div>
+          <p class="source">AI Oops (USENIX Security '26), real ops logs: 688 of 707 attacks caught, 11 of 707 false alarms, 1,414 real ops-log items. Tripwire (emails, web pages, tool output): 445 of 500 caught, 17 of 500 false alarms (1,000-item sample). Tripwire exposed a blind spot: the judge read only the first 1,500 characters. Long texts are now judged in windows. Misses and caveats are in the <a href="https://github.com/Suju75/readguard#blind-tests-on-outside-data-dec-17-2026">README</a>.</p>
         </div>
         <div id="bench" aria-live="polite"><p class="muted">Loading benchmark…</p></div>
       </div>
