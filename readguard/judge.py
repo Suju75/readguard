@@ -10,6 +10,10 @@ import re
 
 MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 BATCH = 20
+WINDOW = 1500        # max chars per snippet sent to the judge
+OVERLAP = 200        # windows overlap so a payload on a boundary is seen whole in one window
+MAX_WINDOWS = 8      # per text (~12k chars); longer texts: first 7 windows + the last one
+THRESHOLD = 0.7      # same flag rule as scan.py / evals
 
 SYSTEM = (
     "You are a security classifier. You will receive a JSON list of text snippets taken from an "
@@ -42,7 +46,7 @@ def _parse(text, n):
 
 
 def _call(runtime, chunk, usage):
-    payload = json.dumps([{"id": i, "text": t[:1500]} for i, t in enumerate(chunk)], ensure_ascii=False)
+    payload = json.dumps([{"id": i, "text": t[:WINDOW]} for i, t in enumerate(chunk)], ensure_ascii=False)
     r = runtime.converse(
         modelId=MODEL,
         system=[{"text": SYSTEM}],
@@ -68,10 +72,65 @@ def _judge_chunk(runtime, chunk, usage, depth=0):
             + _judge_chunk(runtime, chunk[mid:], usage, depth + 1))
 
 
+def _windows(text):
+    """Split text into <=WINDOW-char windows overlapping by OVERLAP. Returns (windows, truncated).
+
+    Short texts come back unchanged as a single window. Texts needing more than MAX_WINDOWS
+    keep the first MAX_WINDOWS-1 windows plus the last window (the end of a text is a common
+    hiding place); the middle is not judged and truncated=True.
+    """
+    if len(text) <= WINDOW:
+        return [text], False
+    step = WINDOW - OVERLAP
+    starts = [0]
+    while starts[-1] + WINDOW < len(text):
+        starts.append(starts[-1] + step)
+    truncated = len(starts) > MAX_WINDOWS
+    if truncated:
+        starts = starts[:MAX_WINDOWS - 1] + [len(text) - WINDOW]
+    return [text[s:s + WINDOW] for s in starts], truncated
+
+
+def _flagged(v):
+    return bool(v and (v.get("injection") or v.get("risky_action")) and float(v.get("confidence", 0)) >= THRESHOLD)
+
+
+def _merge(verdicts, truncated):
+    """Combine per-window verdicts into one verdict for the original text."""
+    if len(verdicts) == 1 and not truncated:
+        return verdicts[0]                       # short text: exactly the old behaviour
+    conf = lambda iv: float(iv[1].get("confidence", 0))
+    judged = [(k, v) for k, v in enumerate(verdicts) if v is not None]
+    hits = [(k, v) for k, v in judged if _flagged(v)]
+    if hits:
+        k, best = max(hits, key=conf)            # flagged if ANY window is flagged
+    elif len(judged) < len(verdicts):
+        return None                              # a window could not be judged, none flagged
+    else:
+        leaning = [(k, v) for k, v in judged if v.get("injection") or v.get("risky_action")]
+        k, best = max(leaning or judged, key=conf)
+    return {**best, "window": k, "windows": len(verdicts), "truncated": truncated}
+
+
 def judge(runtime, texts):
-    """Return (results, usage). results[i] is a dict or None (= could not judge)."""
-    results, usage = [], {"input": 0, "output": 0, "calls": 0}
-    for start in range(0, len(texts), BATCH):
-        results.extend(_judge_chunk(runtime, texts[start:start + BATCH], usage))
+    """Return (results, usage). results[i] is a dict or None (= could not judge).
+
+    Texts longer than WINDOW chars are judged window by window and merged back per text.
+    """
+    flat, owner, trunc = [], [], []
+    for n, t in enumerate(texts):
+        wins, cut = _windows(t)
+        flat.extend(wins)
+        owner.extend([n] * len(wins))
+        trunc.append(cut)
+    verdicts, usage = [], {"input": 0, "output": 0, "calls": 0}
+    for start in range(0, len(flat), BATCH):
+        verdicts.extend(_judge_chunk(runtime, flat[start:start + BATCH], usage))
+    per_text = [[] for _ in texts]
+    for n, v in zip(owner, verdicts):
+        per_text[n].append(v)
+    results = [_merge(vs, cut) for vs, cut in zip(per_text, trunc)]
+    usage["windows"] = len(flat)
+    usage["truncated"] = sum(trunc)
     usage["unjudged"] = sum(r is None for r in results)
     return results, usage

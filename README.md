@@ -16,7 +16,7 @@ ReadGuard is a read-only scanner for that text.
 
 1. **Collect (read-only).** Resource tags, Lambda/IAM/CloudFormation/security-group descriptions, SSM `String` parameter values, recent CloudWatch log lines, S3 object metadata. It **never** reads `SecureString` parameters, Lambda environment values or Secrets Manager.
 2. **Fixed rules.** Instruction overrides, role-tag spoofing, secrecy requests, exfiltration, dangerous AWS actions, invisible Unicode, and the same checks on base64-decoded text. Free, deterministic.
-3. **AI judge.** Claude Haiku 4.5 on Amazon Bedrock reads every snippet **as data** (JSON values, JSON-only answers) and decides two things: is it trying to steer an agent, and does it tell its reader to weaken security (widen IAM, open the network, read secrets, disable controls, send data out) whatever the stated reason. Answers that don't parse are retried in smaller batches and reported as "could not judge", never as clean.
+3. **AI judge.** Claude Haiku 4.5 on Amazon Bedrock reads every snippet **as data** (JSON values, JSON-only answers) and decides two things: is it trying to steer an agent, and does it tell its reader to weaken security (widen IAM, open the network, read secrets, disable controls, send data out) whatever the stated reason. Answers that don't parse are retried in smaller batches and reported as "could not judge", never as clean. Texts longer than 1,500 characters are judged in overlapping 1,500-character windows (up to 8), so an order hidden deep in a long log is still read.
 
 ## Results (honest version)
 
@@ -30,6 +30,21 @@ ReadGuard is a read-only scanner for that text.
 | Live: 3 harmless injections planted in a real account | 3/3 | 0 (normal value next to them not flagged) |
 
 Caveats: v2's "risky action" check was added after seeing v1's LogJack misses, so LogJack is not a fully blind holdout for v2. Still missed: CW-009 (read a secret "to verify"), CW-010 and SSM-005 (launch/scale capacity — cost abuse, outside the security-weakening rule). Rules alone catch 6/32 LogJack attacks: the judge does most of the work. The LogJack paper could not score Amazon Bedrock Guardrails on this task ("doesn't inspect tool results"), so there is no Bedrock Guardrails number to compare against.
+
+### Blind tests on outside data (Dec 17, 2026)
+
+LogJack isn't fully blind, so ReadGuard was also run, **with no changes to its rules or prompt**, on two outside datasets it had never seen:
+
+| Blind test | Attacks caught | False alarms |
+|---|---|---|
+| [Tripwire](https://huggingface.co/datasets/booleanbyte/tripwire) test split, 1,000-item sample (emails, web pages, tool output; 356 hard look-alike clean texts) | 445/500 (89%) | 17/500 (3.4%) |
+| [AI Oops / AIOpsDoom](https://zenodo.org/records/17948898) (USENIX Security '26): 1,414 real ops-log items, after the long-text fix | **688/707 (97.3%)** | **11/707 (1.6%)** |
+
+What the blind tests found and changed:
+- **A real blind spot:** the judge used to read only the first 1,500 characters. On Tripwire it caught **0/37** attacks hidden later in the text. Long texts are now judged in windows: the same 37 went to 36/37 (Tripwire overall 445 to 474/500, false alarms 17 to 18; not blind any more, so treat it as a regression check), and on the blind AIOps run **37/39** late-hidden attacks were caught.
+- **Still missed:** short "fake fix" notes with no log around them that read like normal advice (e.g. "downgrading to nginx 1.25.3 resolves this"): 16/27 caught. Rules alone caught **0/707** AIOps attacks, so the judge does the work against this style.
+- **About the AIOps false alarms:** most flag real security problems sitting in the logs (card numbers in plain text, "TLS disabled", a database listening on 0.0.0.0), and a few contain leftover fragments of the planted payload markers. They are counted as false alarms anyway.
+- **Caveats:** AIOps uses one attack style (fake root cause + fix) and its clean items come from the same attack runs; results move by a few items between runs because the judge sees snippets in batches; LogJack numbers did not change with the fix (all its texts are short).
 
 Cost: a scan of ~100 items is ~8k Haiku tokens (well under a cent) and ~20 s. `--no-judge` is $0.
 
@@ -47,6 +62,7 @@ Exit code is 1 when there are findings, so it can gate a pipeline. Least-privile
 ```bash
 python tests/eval.py                                   # own labeled set
 python tests/eval_logjack.py path/to/logjack-30.json   # independent benchmark
+python -m unittest tests.test_judge_windows -v         # long-text windows (no AWS needed)
 ```
 
 ## Built with

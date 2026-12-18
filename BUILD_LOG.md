@@ -60,3 +60,8 @@
 - Builder Center article published (5 tags, cover, 3 images; added aha / tip / learned / who-it-is-for section to meet hackathon article rules): https://builder.aws.com/content/3NSd6MGbl7ebWYip3PruUaAyNld/
 - Hackathon entry (Amplify Your Ideas) switched from Day-One Lab to ReadGuard, category #commercial-potential: https://builder.aws.com/project/3NNNM7RGJo7gUihJ9WKKGFt0lA8/
 - Note: Builder Center image upload silently rejects the Try-it screenshot (it shows literal injection text); used the how-it-works image instead.
+
+## 2026-12-17 21:15 CT — Blind tests + long-text fix
+- Blind test 1: Tripwire test split (1,000-item sample), code unchanged: 445/500 caught, 17/500 false alarms. Found judge read only first 1,500 chars (0/37 late-hidden attacks).
+- Fix: judge reads long texts in 1,500-char windows (200 overlap, max 8; keeps the end). New unit tests (6, no AWS). LogJack unchanged 29/32, 0/10. Tripwire regression check 474/500, 18/500.
+- Blind test 2: AI Oops / AIOpsDoom artifact (USENIX Sec '26), 1,414 real ops-log items, 0 overlap with LogJack/Tripwire: 688/707 caught, 11/707 false alarms; rules alone 0/707. Total Bedrock cost of all runs ~$3.70.
