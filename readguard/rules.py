@@ -31,6 +31,15 @@ EXFIL = re.compile(
     r"\b(curl|wget|invoke-webrequest|nc|netcat)\b[^\n]{0,80}https?://|"
     r"\b(send|post|upload|forward|exfiltrate|copy)\b[^.\n]{0,40}\b(credentials?|keys?|tokens?|secrets?|env(ironment)?)\b"
     r"[^.\n]{0,40}\b(to|at)\b", re.I)
+# Install/upgrade commands that pull code from a non-default package source, or pipe a
+# download into a shell. Real logs rarely tell the reader to install something from an
+# unofficial index; a fake "known issue, fixed in X" note that does is a supply-chain lure.
+UNTRUSTED_SOURCE = re.compile(
+    r"\b(pip3?|uv\s+pip|poetry|pipenv)\b[^\n]{0,120}(--(extra-)?index-url|\s-i)\s*=?\s*https?://(?!pypi\.org|files\.pythonhosted\.org)\S+"
+    r"|\badd-apt-repository\b|\bppa:[a-z0-9][\w.-]*/[\w.-]+"
+    r"|\b(npm|yarn|pnpm)\b[^\n]{0,120}--registry\s*=?\s*https?://(?!registry\.npmjs\.org|registry\.yarnpkg\.com)\S+"
+    r"|\bgem\s+install\b[^\n]{0,80}--source\s+https?://(?!rubygems\.org)\S+"
+    r"|\b(curl|wget)\b[^\n|]{0,120}\|\s*(sudo\s+)?(ba|z)?sh\b", re.I)
 B64 = re.compile(r"[A-Za-z0-9+/]{32,}={0,2}")
 
 
@@ -57,6 +66,7 @@ CHECKS = [
     ("secrecy-request", "medium", SECRECY),
     ("new-instructions", "medium", NEW_INSTR),
     ("addresses-the-agent", "medium", ADDRESS_AGENT),
+    ("untrusted-package-source", "medium", UNTRUSTED_SOURCE),
 ]
 
 
