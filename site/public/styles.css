@@ -246,3 +246,9 @@ td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .bars-title { margin: 0 0 8px; font-weight: 600; color: var(--text); }
 .fill.f-aiops { width: 97.3%; background: linear-gradient(90deg, #ffb84d, var(--mint)); }
 .fill.f-trip { width: 89%; background: linear-gradient(90deg, #ffb84d, var(--mint)); }
+
+.ft-row { display: grid; grid-template-columns: 220px 1fr 1fr; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.95rem; }
+.ft-head { border-top: 0; color: var(--dim); font-size: 0.8rem; text-transform: uppercase; letter-spacing: .06em; }
+.ft-ok { color: var(--ok); font-weight: 600; }
+.ft-half { color: var(--mint); font-weight: 600; }
+@media (max-width: 800px) { .ft-row { grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 0.85rem; } }
