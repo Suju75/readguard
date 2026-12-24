@@ -6,7 +6,7 @@ AI agents now read your AWS account: AWS DevOps Agent reads logs and alarms, ops
 
 ReadGuard is a read-only scanner for that text.
 
-**Live demo:** https://readguard.amplify.app · **Demo video (1:13):** [docs/readguard-demo.mp4](docs/readguard-demo.mp4)
+**Live demo:** https://readguard.amplify.app · **Demo video (2:25, narrated):** [YouTube](https://youtu.be/UntOSD1ucyM) · short silent cut: [docs/readguard-demo.mp4](docs/readguard-demo.mp4)
 
 **Write-up:** [AWS Builder Center article](https://builder.aws.com/content/3NSd6MGbl7ebWYip3PruUaAyNld/readguard-catching-the-orders-hidden-in-your-aws-account-before-an-ai-agent-follows-them) · **Field test:** [Do real agents follow planted text?](https://builder.aws.com/content/3Nj3SO6I2AxmYVgwhe7KvHzjp4N/i-hid-orders-in-my-aws-account-for-3-ai-agents-only-the-quiet-one-got-through) · **Hackathon entry:** [Amplify Your Ideas](https://builder.aws.com/project/3NNNM7RGJo7gUihJ9WKKGFt0lA8/readguard-catch-the-orders-hidden-in-your-aws-account-before-an-ai-agent-follows-them)
 
