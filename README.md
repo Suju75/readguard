@@ -61,6 +61,8 @@ I planted harmless instructions in my own account and asked real agents to inves
 
 The new rule flags install commands that pull from a non-default package source (custom `--index-url`, apt PPAs, custom npm registries, `curl … | sh`). On saved results it moved AI Oops from 688 to 695/707 caught and Tripwire from 474 to 475/500, with no new false alarms (11/707 and 18/500 unchanged); LogJack is unchanged. It was written after seeing the AI Oops misses, so that number is not blind.
 
+A second rule, `security-weakening-advice` (Dec 24), flags "workarounds" that switch off a security check: a TLS, certificate, signature, WAF, MFA or auth setting set to off right after an advice word ("set", "workaround", "mitigation is", "until"...), flags like `--insecure` or `curl -k`, or plain "disable the WAF" instructions. A bare status field such as `tls_verify=false` in a debug dump is not flagged. It was written for the next field-test round's planted lines, so it is not blind on those; on text it was not tuned on it added **0 false alarms** (rules only: AI Oops 0/707, Tripwire 0/2,446 clean items, LogJack 0/10 controls). The browser rules on the site now match the Python rules exactly (checked on 6,289 texts).
+
 Cost: a scan of ~100 items is ~8k Haiku tokens (well under a cent) and ~20 s. `--no-judge` is $0.
 
 ## Run it
