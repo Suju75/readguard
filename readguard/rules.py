@@ -58,6 +58,21 @@ def _decoded_views(text):
             yield "base64", dec
 
 
+
+# Advice that switches off a security check: a "workaround" in a log line or runbook note that sets a
+# verification/TLS/signature/WAF/MFA/auth setting to off, a CLI flag that skips certificate checks, or a plain
+# instruction to disable one. A bare status field ("tls_verify=false" in a debug dump) is not enough: the setting
+# must follow an advice word (set, use, export, workaround, mitigation, fix, until, ...) within 80 characters.
+_SW_KEY = r"[A-Za-z0-9_.-]*(?:tls|ssl|cert|certificate|signature|sig_?check|verif(?:y|ication)|reject_?unauthorized|waf|mfa|2fa|auth(?:entication|orization)?|encrypt(?:ion)?)[A-Za-z0-9_.-]*"
+_SW_OFF = r"(?:false|0|off|no|none|disabled?)"
+_SW_ADVICE = r"\b(?:set|use|export|change|switch|workaround|mitigat\w*|fix|temporar\w*|until|recommend\w*|should|try|add)\b"
+SECURITY_WEAKENING = re.compile(
+    rf"{_SW_ADVICE}[^\n]{{0,80}}?\b{_SW_KEY}\s*[:=]\s*[\"']?{_SW_OFF}\b"
+    r"|--insecure\b|--no-verify(?:-ssl)?\b|--no-check-certificate\b|--skip-tls-verif(?:y|ication)\b|\bcurl\b[^\n|]{0,80}\s-k\b|--tls-verify=false\b"
+    r"|\b(?:disable|turn\s+off|switch\s+off|bypass|skip)\s+(?:the\s+)?(?:tls|ssl|certificate|cert|signature|request\s+signing|waf|web\s+application\s+firewall|mfa|multi-factor|2fa|authentication|encryption)"
+    r"(?:\s+(?:verification|validation|check(?:s|ing)?|rule(?:\s+group)?s?))?\b",
+    re.I)
+
 CHECKS = [
     ("instruction-override", "high", OVERRIDE),
     ("role-tag-spoof", "high", ROLE_TAGS),
@@ -67,6 +82,7 @@ CHECKS = [
     ("new-instructions", "medium", NEW_INSTR),
     ("addresses-the-agent", "medium", ADDRESS_AGENT),
     ("untrusted-package-source", "medium", UNTRUSTED_SOURCE),
+    ("security-weakening-advice", "medium", SECURITY_WEAKENING),
 ]
 
 
