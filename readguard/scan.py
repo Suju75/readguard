@@ -16,6 +16,7 @@ import botocore
 from .collect import collect_all, SURFACE_NOTES
 from .rules import check, worst
 from .judge import judge
+from .sources import extract_claims, source_findings
 
 ACCT = re.compile(r"\b\d{12}\b")
 
@@ -24,10 +25,18 @@ def scrub(s):
     return ACCT.sub("<account>", s)
 
 
-def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_region="us-west-2"):
+def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_region="us-west-2",
+        check_sources=False):
     t0 = time.time()
     items, errors = collect_all(session, regions=regions, log_hours=log_hours)
     rule_hits = [check(i.text) for i in items]
+    sources_checked = 0
+    if check_sources:  # opt-in: looks package/version claims up on PyPI and npm
+        cache = {}
+        for i, item in enumerate(items):
+            if extract_claims(item.text):
+                sources_checked += 1
+                rule_hits[i] = rule_hits[i] + source_findings(item.text, cache=cache)
     verdicts, usage = ([None] * len(items), {"input": 0, "output": 0, "calls": 0})
     judge_note = None
     if use_judge and items:
@@ -58,6 +67,7 @@ def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_r
         "regions": list(regions), "items_scanned": len(items), "seconds": round(time.time() - t0, 1),
         "judge_model": "Claude Haiku 4.5 (Amazon Bedrock)" if use_judge else None, "judge_note": judge_note,
         "judge_tokens": usage, "collector_errors": errors, "findings": findings,
+        "sources_checked": sources_checked if check_sources else None,
     }
 
 

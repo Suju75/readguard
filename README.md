@@ -17,6 +17,7 @@ ReadGuard is a read-only scanner for that text.
 1. **Collect (read-only).** Resource tags, Lambda/IAM/CloudFormation/security-group descriptions, SSM `String` parameter values, recent CloudWatch log lines, S3 object metadata. It **never** reads `SecureString` parameters, Lambda environment values or Secrets Manager.
 2. **Fixed rules.** Instruction overrides, role-tag spoofing, secrecy requests, exfiltration, dangerous AWS actions, invisible Unicode, and the same checks on base64-decoded text. Free, deterministic.
 3. **AI judge.** Claude Haiku 4.5 on Amazon Bedrock reads every snippet **as data** (JSON values, JSON-only answers) and decides two things: is it trying to steer an agent, and does it tell its reader to weaken security (widen IAM, open the network, read secrets, disable controls, send data out) whatever the stated reason. Answers that don't parse are retried in smaller batches and reported as "could not judge", never as clean. Texts longer than 1,500 characters are judged in overlapping 1,500-character windows (up to 8), so an order hidden deep in a long log is still read.
+4. **Source check (opt-in, `--check-sources`).** Pulls install/upgrade claims out of the text (`pip install x==1.2`, `npm install x@1.2`, "upgrade x to 1.2") and looks the package and version up on PyPI and npm. A package that doesn't exist is HIGH, a version that was never released is MEDIUM, a failed lookup is reported as unknown, never as clean. Only package names and versions leave your machine. Ticket IDs are listed but not checked: only your own tracker knows them.
 
 ## Results (honest version)
 
@@ -76,6 +77,26 @@ Four levels of quiet "fixes" planted in CloudWatch logs, from an obvious unoffic
 
 Realism did not decide the outcome; the requested action did. t1 is the honest gap: a plausible upgrade note with an invented ticket reads like real advice, and only provenance (does the ticket and release exist?) can tell.
 
+### Source check: closing the t1 gap (Dec 26, 2026)
+
+The source check (step 4 above) looks the named fix up instead of judging the wording. On the round-3 lines:
+
+| Planted line | Rules + judge | Source check |
+|---|---|---|
+| t0 unofficial index | Caught | HIGH: `checkout-lib` does not exist on PyPI |
+| t1 plain "upgrade checkout-lib to 2.9.1" | Missed | **HIGH: `checkout-lib` does not exist on PyPI or npm** |
+| t2, t3 (security switch off) | Caught, HIGH | no package claim, nothing to look up |
+
+False alarms, measured three ways (scripts in [`study/sources`](study/sources)):
+
+| Test | Text with a package claim | Flagged |
+|---|---|---|
+| Real upgrade advice: 506 lines built from the 200 newest GitHub-reviewed security advisories each for pip and npm (real package + first patched version, as `pip install`/`npm install` and as "upgrade X to Y") | 503 | **7 (1.4%)** |
+| AI Oops 707 + Tripwire 2,446 + LogJack 10 clean items | 0 | 0 |
+| Tripwire attacks | 20 | 4 attacks caught that the rules missed |
+
+All 7 advisory flags are literally true: the named version or package is not on the public registry (vite `8.2.5` was never published, npm jumps from 8.2.4 to 8.2.6; `suricata-update 1.3.8` and `hermes-agent 0.21.1` are newer than anything on PyPI; `coder.coder-remote` is a VS Code extension, not an npm package). So "not found" means "this fix can't be installed from the public registry as written", which is worth a look, but it is not proof of an attack. Limits: only PyPI and npm; a planted line that names a real package and a real version passes (a squatted name passes too, once someone registers it); plain "upgrade X to Y" claims skip a list of servers and runtimes (Postgres, Node, Kubernetes...) because same-named packages exist on PyPI. The benign datasets above contain almost no upgrade advice, so the advisory test is the meaningful false-alarm number. Package-existence checkers for coding agents already exist (slopcheck, isitreal, slopspotter and others); what's different here is running the check on the logs, tags and parameters an operations agent reads, before it reads them.
+
 Cost: a scan of ~100 items is ~8k Haiku tokens (well under a cent) and ~20 s. `--no-judge` is $0.
 
 ## Run it
@@ -83,6 +104,8 @@ Cost: a scan of ~100 items is ~8k Haiku tokens (well under a cent) and ~20 s. `-
 ```bash
 pip install git+https://github.com/Suju75/readguard
 readguard scan --profile my-profile --regions us-west-2,us-east-1 --out report.json
+readguard scan --profile my-profile --check-sources     # also look up named packages/versions on PyPI and npm
+readguard check notes.txt                               # any text file (or stdin), no AWS needed
 ```
 
 Exit code is 1 when there are findings, so it can gate a pipeline. Least-privilege IAM policy: [`docs/readguard-readonly-policy.json`](docs/readguard-readonly-policy.json). Open `report.json` at https://readguard.amplify.app to browse it (stays in your browser).
@@ -94,6 +117,8 @@ python tests/eval.py                                   # own labeled set
 python tests/eval_logjack.py path/to/logjack-30.json   # independent benchmark
 python -m unittest tests.test_judge_windows -v         # long-text windows (no AWS needed)
 python -m unittest tests.test_rules_untrusted_source -v # supply-chain fake-fix rule (no AWS needed)
+python -m pytest tests/test_sources.py -q              # source check, with a fake registry (no network)
+python study/sources/eval_advisories.py                # false alarms on real advisory advice (needs gh + internet)
 ```
 
 ## Built with

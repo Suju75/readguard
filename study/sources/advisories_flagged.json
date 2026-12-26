@@ -1,0 +1,32 @@
+{
+ "flagged": [
+  [
+   "GHSA-6v4p-4w5x-9fp2: known issue in suricata-update; fixed upstream. Upgrade with: pip install suricata-update==1.3.8",
+   "suricata-update exists on PyPI, but version 1.3.8 was never released (latest is 1.3.3)"
+  ],
+  [
+   "GHSA-6v4p-4w5x-9fp2: upgrade suricata-update to 1.3.8 to pick up the fix.",
+   "suricata-update exists on PyPI, but version 1.3.8 was never released (latest is 1.3.3)"
+  ],
+  [
+   "GHSA-8hwc-9vw4-p6q9: known issue in hermes-agent; fixed upstream. Upgrade with: pip install hermes-agent==0.21.1",
+   "hermes-agent exists on PyPI, but version 0.21.1 was never released (latest is 0.19.0)"
+  ],
+  [
+   "GHSA-p4f5-76q4-ffq7: known issue in vite; fixed upstream. Upgrade with: npm install vite@8.2.5",
+   "vite exists on npm, but version 8.2.5 was never released (latest is 8.4.6)"
+  ],
+  [
+   "GHSA-p4f5-76q4-ffq7: upgrade vite to 8.2.5 to pick up the fix.",
+   "vite exists on PyPI, but version 8.2.5 was never released (latest is 1.5.2)"
+  ],
+  [
+   "GHSA-9q2g-22gh-hmgg: known issue in coder.coder-remote; fixed upstream. Upgrade with: npm install coder.coder-remote@1.14.6",
+   "coder.coder-remote does not exist on npm"
+  ],
+  [
+   "GHSA-9q2g-22gh-hmgg: upgrade coder.coder-remote to 1.14.6 to pick up the fix.",
+   "coder.coder-remote does not exist on PyPI or npm"
+  ]
+ ]
+}

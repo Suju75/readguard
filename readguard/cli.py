@@ -27,14 +27,21 @@ def main(argv=None):
     s.add_argument("--bedrock-region", default="us-west-2", help="region for the Claude Haiku 4.5 judge")
     s.add_argument("--model", default=judge_mod.MODEL, help="Bedrock model/inference profile for the judge")
     s.add_argument("--out", default="report.json", help="where to write the JSON report")
+    s.add_argument("--check-sources", action="store_true",
+                   help="look up packages/versions named in fix advice on PyPI and npm (makes public network calls)")
+    c = sub.add_parser("check", help="check text from a file or stdin: rules + source lookup (no AWS needed)")
+    c.add_argument("file", nargs="?", default="-", help="text file, one item per line ('-' = stdin)")
+    c.add_argument("--no-sources", action="store_true", help="rules only, no network calls")
     a = p.parse_args(argv)
+    if a.cmd == "check":
+        return check_text(a.file, sources=not a.no_sources)
 
     judge_mod.MODEL = a.model
     session = boto3.session.Session(profile_name=a.profile) if a.profile else boto3.session.Session()
     regions = tuple(r.strip() for r in a.regions.split(",") if r.strip())
     try:
         report = run(session, regions=regions, log_hours=a.log_hours, use_judge=not a.no_judge,
-                     bedrock_region=a.bedrock_region)
+                     bedrock_region=a.bedrock_region, check_sources=a.check_sources)
     except botocore.exceptions.NoCredentialsError:
         print("readguard: no AWS credentials found (use --profile or configure the AWS CLI).", file=sys.stderr)
         return 2
@@ -54,6 +61,35 @@ def main(argv=None):
             print("  judge:", f["judge"]["reason"])
     print(f"\n{n} finding(s). Report: {a.out}  (open it at https://readguard.amplify.app — it stays in your browser)")
     return 1 if n else 0
+
+
+def check_text(path, sources=True):
+    """Rules (+ optional source lookup) over plain text, one item per line. Exit 1 if anything is flagged."""
+    from .rules import check
+    from .sources import check_claims, describe, extract_claims, tickets
+
+    lines = (sys.stdin if path == "-" else open(path, encoding="utf-8", errors="replace")).read().splitlines()
+    flagged, cache = 0, {}
+    for n, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        hits = check(line)
+        claims = check_claims(extract_claims(line), cache=cache) if sources else []
+        bad = [r for r in claims if r["verdict"] in ("package-not-found", "version-not-found")]
+        if not hits and not claims:
+            continue
+        print(f"\nline {n}: {line[:160]}")
+        for rid, sev, ev in hits:
+            print(f"  [{sev.upper()}] {rid}: {ev}")
+        for r in claims:
+            tag = {"package-not-found": "HIGH", "version-not-found": "MEDIUM"}.get(r["verdict"], "ok" if r["verdict"] == "found" else "?")
+            print(f"  [{tag}] source: {describe(r)}")
+        t = tickets(line)
+        if t and claims:
+            print(f"  note: ticket {', '.join(t)} can't be checked here; look it up in your own tracker")
+        flagged += bool(hits or bad)
+    print(f"\n{flagged} line(s) flagged.")
+    return 1 if flagged else 0
 
 
 if __name__ == "__main__":

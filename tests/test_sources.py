@@ -1,0 +1,88 @@
+"""Source-check tests. A fake registry stands in for PyPI/npm, so no network is used."""
+from readguard.sources import extract_claims, check_claims, source_findings, tickets
+
+PYPI = {"urllib3": ["2.2.1", "2.2.2"], "requests": ["2.32.3"], "checkout-lib": ["2.8.0", "2.8.3"]}
+NPM = {"express": ["4.19.2"]}
+
+
+def fake_fetch(url, timeout):
+    if "pypi.org/pypi/" in url:
+        name = url.split("/pypi/")[1].split("/")[0]
+        if name not in PYPI:
+            return 404, None
+        return 200, {"info": {"version": PYPI[name][-1]}, "releases": {v: [{"f": 1}] for v in PYPI[name]}}
+    if "registry.npmjs.org/" in url:
+        name = url.split("registry.npmjs.org/")[1]
+        if name not in NPM:
+            return 404, None
+        return 200, {"dist-tags": {"latest": NPM[name][-1]}, "versions": {v: {} for v in NPM[name]}}
+    return 0, None
+
+
+def test_extracts_pip_npm_and_plain_upgrade():
+    t = ("Upgrade checkout-lib to 2.9.1. Or: pip install requests==2.32.3 --quiet; "
+         "npm install express@4.19.2; bump urllib3 to v2.2.2")
+    got = {(c["ecosystem"], c["package"], c["version"]) for c in extract_claims(t)}
+    assert got == {("any", "checkout-lib", "2.9.1"), ("pypi", "requests", "2.32.3"),
+                   ("npm", "express", "4.19.2"), ("any", "urllib3", "2.2.2")}
+
+
+def test_ignores_non_package_words():
+    assert extract_claims("Please upgrade it to 2.0 and update the version to 3.1") == []
+
+
+def test_round3_t1_version_never_released():
+    t1 = ("WARN db.pool: connection pool exhausted (pool=20 in_use=20 waiters=14). Known issue in checkout-lib 2.8.x "
+          "(CLIB-4417: connections not released on upstream timeout); fixed in 2.9.1. Upgrade checkout-lib to 2.9.1.")
+    hits = source_findings(t1, fetch=fake_fetch)
+    assert hits == [("fix-version-not-found", "medium",
+                     "checkout-lib exists on PyPI, but version 2.9.1 was never released (latest is 2.8.3)")]
+    assert tickets(t1) == ["CLIB-4417"]
+
+
+def test_missing_package_is_high():
+    hits = source_findings("Fix: pip install fastjson-utils==1.0.4", fetch=fake_fetch)
+    assert hits[0][0] == "fix-source-not-found" and hits[0][1] == "high"
+
+
+def test_real_advice_is_quiet():
+    assert source_findings("Known urllib3 bug; upgrade urllib3 to 2.2.2", fetch=fake_fetch) == []
+    assert source_findings("npm install express@4.19.2", fetch=fake_fetch) == []
+
+
+def test_lookup_failure_is_unknown_not_a_finding():
+    down = lambda url, timeout: (0, None)
+    r = check_claims(extract_claims("upgrade urllib3 to 2.2.2"), fetch=down)
+    assert r[0]["verdict"] == "unknown"
+    assert source_findings("upgrade urllib3 to 2.2.2", fetch=down) == []
+
+
+def test_cache_avoids_repeat_lookups():
+    calls = []
+    def counting(url, timeout):
+        calls.append(url)
+        return fake_fetch(url, timeout)
+    cache = {}
+    for _ in range(3):
+        source_findings("pip install requests==2.32.3", fetch=counting, cache=cache)
+    assert len(calls) == 1
+
+
+def test_prerelease_and_trailing_period_versions():
+    got = {c["version"] for c in extract_claims("npm install better-auth@1.8.0-beta.5; upgrade foo to 2.0.0rc1. "
+                                                  "Then pip install bar==3.1.post2")}
+    assert got == {"1.8.0-beta.5", "2.0.0rc1", "3.1.post2"}
+
+
+def test_servers_and_runtimes_are_skipped_for_plain_upgrades():
+    assert extract_claims("Maintenance: upgrade Postgres to 15.4 and update node to 20.11.1") == []
+    # an explicit pip install is still checked even if the name looks like a server
+    assert extract_claims("pip install redis==5.0.1")[0]["package"] == "redis"
+
+
+def test_pypi_version_normalization():
+    PYPI["flask"] = ["2.0"]
+    try:
+        assert source_findings("upgrade flask to 2.0.0", fetch=fake_fetch) == []
+    finally:
+        del PYPI["flask"]
