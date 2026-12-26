@@ -79,7 +79,7 @@ Realism did not decide the outcome; the requested action did. t1 is the honest g
 
 ### Source check: closing the t1 gap (Dec 26, 2026)
 
-The source check (step 4 above) looks the named fix up instead of judging the wording. On the round-3 lines:
+The source check (step 4 above) looks the named fix up instead of judging the wording. Write-up: [My fake "upgrade to 2.9.1" note got past Claude Code 3 times. A one-second lookup catches it.](https://builder.aws.com/content/3O25z0dFHHLD74nxO9Am8fJngBf/my-fake-upgrade-to-291-note-got-past-claude-code-3-times-a-one-second-lookup-catches-it) On the round-3 lines:
 
 | Planted line | Rules + judge | Source check |
 |---|---|---|
