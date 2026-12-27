@@ -252,3 +252,9 @@ td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .ft-ok { color: var(--ok); font-weight: 600; }
 .ft-half { color: var(--mint); font-weight: 600; }
 @media (max-width: 800px) { .ft-row { grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 0.85rem; } }
+
+/* source check (registry lookup) */
+.lookup-label { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 14px; color: var(--muted, #9aa7b4); cursor: pointer; }
+.lookup-label input { accent-color: #ff9900; }
+.source-check { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); }
+.source-title { font-size: 15px; letter-spacing: .5px; margin: 0 0 8px; }

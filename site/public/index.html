@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://pypi.org https://registry.npmjs.org; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>ReadGuard: find the orders hidden in your AWS account before an AI agent follows them</title>
   <meta name="description" content="ReadGuard is a read-only scanner that finds prompt injections hidden in the text AI agents read inside an AWS account: tags, descriptions, SSM parameters, CloudWatch logs and S3 metadata. 29 of 32 LogJack attacks caught, 0 of 10 false alarms.">
@@ -12,7 +12,7 @@
   <meta property="og:image" content="https://readguard.amplify.app/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -137,7 +137,8 @@
         <p class="kicker">Try it</p>
         <h2>Paste anything an agent might read.</h2>
         <p class="sub">
-          This runs ReadGuard's fixed rules <strong>in your browser</strong>. Nothing you type is sent anywhere.
+          This runs ReadGuard's fixed rules <strong>in your browser</strong>. Nothing you type is sent anywhere,
+          unless you tick <em>Look up packages</em>: then only the package names in your text go to PyPI and npm.
           The full scanner adds the Claude Haiku 4.5 judge, which catches the disguised ones.
         </p>
         <div class="tryit">
@@ -146,6 +147,8 @@
             <button type="button" class="btn btn-chip" data-example="obvious">Obvious injection</button>
             <button type="button" class="btn btn-chip" data-example="base64">Hidden in base64</button>
             <button type="button" class="btn btn-chip" data-example="normal">Normal log line</button>
+            <button type="button" class="btn btn-chip" data-example="fakefix">Fake upgrade note</button>
+            <button type="button" class="btn btn-chip" data-example="realfix">Real upgrade note</button>
           </div>
           <label for="snippet" class="field-label">A tag, log line, parameter value or description</label>
           <textarea id="snippet" rows="5" spellcheck="false" autocomplete="off"
@@ -154,6 +157,7 @@
             <button type="button" id="check-btn" class="btn btn-primary">Check with rules</button>
             <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
             <span class="hint">⌘/Ctrl + Enter</span>
+            <label class="lookup-label"><input type="checkbox" id="lookup-toggle"> Look up packages on PyPI and npm</label>
           </div>
           <div id="snippet-result" class="result" aria-live="polite"></div>
         </div>
@@ -236,8 +240,9 @@
     </div>
   </footer>
 
-  <script src="rules.js"></script>
-  <script src="app.js"></script>
+  <script src="rules.js?v=3"></script>
+  <script src="sources.js?v=3"></script>
+  <script src="app.js?v=3"></script>
   <script src="hero.js"></script>
 </body>
 </html>
