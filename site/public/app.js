@@ -135,8 +135,8 @@
       if (run !== sourceRun) return;  // a newer check replaced this one
       box.removeChild(status);
       box.appendChild(renderHits(results.map(function (r) {
-        const sev = S.SEVERITY[r.verdict] || "unknown";
-        return { rule: sev === "clean" ? "source found" : (sev === "unknown" ? "source not checked" : "fix source not found"),
+        const sev = S.severity(r);
+        return { rule: sev === "clean" ? "source found" : (sev === "unknown" ? "source not checked" : (sev === "medium" ? "brand-new package" : "fix source not found")),
                  severity: sev === "clean" ? "clean" : sev, evidence: S.describe(r) };
       })));
       const t = S.tickets(text);

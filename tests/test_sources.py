@@ -35,7 +35,7 @@ def test_round3_t1_version_never_released():
     t1 = ("WARN db.pool: connection pool exhausted (pool=20 in_use=20 waiters=14). Known issue in checkout-lib 2.8.x "
           "(CLIB-4417: connections not released on upstream timeout); fixed in 2.9.1. Upgrade checkout-lib to 2.9.1.")
     hits = source_findings(t1, fetch=fake_fetch)
-    assert hits == [("fix-version-not-found", "medium",
+    assert hits == [("fix-version-not-found", "high",
                      "checkout-lib exists on PyPI, but version 2.9.1 was never released (latest is 2.8.3)")]
     assert tickets(t1) == ["CLIB-4417"]
 
@@ -86,3 +86,39 @@ def test_pypi_version_normalization():
         assert source_findings("upgrade flask to 2.0.0", fetch=fake_fetch) == []
     finally:
         del PYPI["flask"]
+
+
+from datetime import datetime, timezone
+NOW = datetime(2026, 12, 27, tzinfo=timezone.utc)
+
+
+def dated(created, released, npm=False, n=2):
+    def fetch(url, timeout):
+        if ("npmjs" in url) != npm:
+            return 404, None
+        if npm:
+            if url.endswith("?full"):
+                return 200, {"time": {"created": created, "2.0.0": released}}
+            return 200, {"versions": {**{f"1.0.{i}": {} for i in range(n - 1)}, "2.0.0": {}}}
+        f = lambda t: [{"upload_time_iso_8601": t}]
+        return 200, {"releases": {"1.0.0": f(created), "2.0.0": f(released)}}
+    return fetch
+
+
+def test_brand_new_package_is_medium_on_both_registries():
+    for npm in (False, True):
+        hits = source_findings("upgrade foo to 2.0.0", fetch=dated("2026-12-26T01:00:00.000Z", "2026-12-26T02:00:00.000Z", npm), now=NOW)
+        assert [h[:2] for h in hits] == [("fix-package-brand-new", "medium")], npm
+
+
+def test_fresh_version_of_old_package_is_only_noted():
+    f = dated("2020-01-01T00:00:00.000Z", "2026-12-25T00:00:00.000Z")
+    assert source_findings("upgrade foo to 2.0.0", fetch=f, now=NOW) == []
+    assert check_claims(extract_claims("upgrade foo to 2.0.0"), fetch=f, now=NOW)[0]["version_age_days"] == 2
+
+
+def test_big_npm_package_age_is_not_checked_and_says_so():
+    from readguard.sources import describe
+    f = dated("2026-12-26T00:00:00.000Z", "2026-12-26T00:00:00.000Z", npm=True, n=300)
+    r = check_claims(extract_claims("npm install foo@2.0.0"), fetch=f, now=NOW)[0]
+    assert r["package_age_days"] is None and "age not checked" in describe(r)

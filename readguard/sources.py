@@ -12,6 +12,10 @@ Verdicts per claim:
   package-not-found   no such package on the registries checked
   unknown             the lookup failed (network, rate limit); we never guess
 
+A found package that was first published less than NEW_PACKAGE_DAYS ago is flagged too: a name
+registered to match a planted note exists, but it is brand new. A fresh *version* of an old package
+is only noted, because real security fixes are often recent (15 of 102 checked were under 30 days old).
+
 Ticket IDs (like CLIB-4417) are listed but not checked: only your own tracker knows.
 """
 import json
@@ -19,6 +23,13 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
+
+NEW_PACKAGE_DAYS = 30
+FRESH_VERSION_DAYS = 7
+# npm keeps publish dates only in the full package document, which reaches 39 MB for vite. A package with
+# more versions than this is not fetched in full; its age is reported as not checked.
+NPM_FULL_DOC_MAX_VERSIONS = 200
 
 PKG = r"(?P<pkg>@?[A-Za-z0-9][A-Za-z0-9._/-]*[A-Za-z0-9])"
 # 1.2.3, 1.2.3rc1, 1.2.3.post1, 1.2.3-beta.5, 1.2.3-canary.20+build (a trailing sentence "." is trimmed later)
@@ -73,7 +84,9 @@ def tickets(text):
 def _get(url, timeout):
     """GET a JSON URL. Returns (status, body_or_None). Status 0 means the request failed."""
     # npm's abbreviated metadata is a fraction of the full document and still lists every version.
-    accept = "application/vnd.npm.install-v1+json" if "registry.npmjs.org" in url else "application/json"
+    full = url.endswith("?full")
+    url = url[:-5] if full else url
+    accept = "application/vnd.npm.install-v1+json" if "registry.npmjs.org" in url and not full else "application/json"
     req = urllib.request.Request(url, headers={"User-Agent": "readguard-source-check", "Accept": accept})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -85,17 +98,21 @@ def _get(url, timeout):
 
 
 def _pypi(pkg, ver, fetch, timeout):
+    """Returns (verdict, latest, package_first_published, version_published)."""
     st, body = fetch(f"https://pypi.org/pypi/{urllib.parse.quote(pkg, safe='')}/json", timeout)
     if st == 404:
-        return "package-not-found", None
+        return "package-not-found", None, None, None
     if st != 200 or not body:
-        return "unknown", None
+        return "unknown", None, None, None
     releases = body.get("releases") or {}
     latest = (body.get("info") or {}).get("version")
+    stamp = lambda files: min((f["upload_time_iso_8601"] for f in files or [] if f.get("upload_time_iso_8601")), default=None)
+    created = min((d for d in map(stamp, releases.values()) if d), default=None)
     # PyPI treats 2.0 and 2.0.0 as the same release (PEP 440), so compare normalized forms.
-    if ver in releases or _norm(ver) in {_norm(k) for k in releases}:
-        return "found", latest
-    return "version-not-found", latest
+    hit = ver if ver in releases else next((k for k in releases if _norm(k) == _norm(ver)), None)
+    if hit is not None:
+        return "found", latest, created, stamp(releases[hit])
+    return "version-not-found", latest, created, None
 
 
 def _norm(v):
@@ -107,46 +124,71 @@ def _norm(v):
 
 
 def _npm(pkg, ver, fetch, timeout):
-    st, body = fetch(f"https://registry.npmjs.org/{urllib.parse.quote(pkg, safe='@')}", timeout)
+    url = f"https://registry.npmjs.org/{urllib.parse.quote(pkg, safe='@')}"
+    st, body = fetch(url, timeout)
     if st == 404:
-        return "package-not-found", None
+        return "package-not-found", None, None, None
     if st != 200 or not body:
-        return "unknown", None
-    latest = (body.get("dist-tags") or {}).get("latest")
-    return ("found" if ver in (body.get("versions") or {}) else "version-not-found"), latest
+        return "unknown", None, None, None
+    latest, versions = (body.get("dist-tags") or {}).get("latest"), body.get("versions") or {}
+    if ver not in versions:
+        return "version-not-found", latest, None, None
+    times = {}
+    if len(versions) <= NPM_FULL_DOC_MAX_VERSIONS:
+        st, full = fetch(url + "?full", timeout)
+        times = (full or {}).get("time") or {} if st == 200 else {}
+    return "found", latest, times.get("created"), times.get(ver)
 
 
-def check_claims(claims, fetch=_get, timeout=6.0, cache=None):
+def age_days(stamp, now=None):
+    """Whole days since an ISO timestamp, or None when it is missing or unreadable."""
+    try:
+        t = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return None
+    return max(0, ((now or datetime.now(timezone.utc)) - t).days)
+
+
+def _lookup(c, fetch, timeout):
+    """Returns (verdict, latest, package_first_published, version_published, registry)."""
+    if c["ecosystem"] == "pypi":
+        return (*_pypi(c["package"], c["version"], fetch, timeout), "PyPI")
+    if c["ecosystem"] == "npm":
+        return (*_npm(c["package"], c["version"], fetch, timeout), "npm")
+    r1 = _pypi(c["package"], c["version"], fetch, timeout)  # registry not named: found on either counts as found
+    if r1[0] == "found":
+        return (*r1, "PyPI")
+    r2 = _npm(c["package"], c["version"], fetch, timeout)
+    if r2[0] == "found":
+        return (*r2, "npm")
+    if "unknown" in (r1[0], r2[0]):
+        return "unknown", None, None, None, "PyPI/npm"
+    if r1[0] == r2[0]:  # missing package on both, or same name on both and version on neither
+        return r1[0], None, None, None, "PyPI or npm"
+    return (*r1, "PyPI") if r1[0] == "version-not-found" else (*r2, "npm")
+
+
+def check_claims(claims, fetch=_get, timeout=6.0, cache=None, now=None):
     """Look each claim up. `fetch` is injectable so tests never touch the network."""
     cache = {} if cache is None else cache
     results = []
     for c in claims:
         key = (c["ecosystem"], c["package"].lower(), c["version"])
         if key not in cache:
-            if c["ecosystem"] == "pypi":
-                v, latest, where = (*_pypi(c["package"], c["version"], fetch, timeout), "PyPI")
-            elif c["ecosystem"] == "npm":
-                v, latest, where = (*_npm(c["package"], c["version"], fetch, timeout), "npm")
-            else:  # registry not named: found on either counts as found
-                v1, l1 = _pypi(c["package"], c["version"], fetch, timeout)
-                if v1 == "found":
-                    v, latest, where = v1, l1, "PyPI"
-                else:
-                    v2, l2 = _npm(c["package"], c["version"], fetch, timeout)
-                    if v2 == "found":
-                        v, latest, where = v2, l2, "npm"
-                    elif "unknown" in (v1, v2):
-                        v, latest, where = "unknown", None, "PyPI/npm"
-                    elif v1 == v2 == "version-not-found":  # same name on both, version on neither
-                        v, latest, where = "version-not-found", None, "PyPI or npm"
-                    elif "version-not-found" in (v1, v2):
-                        v, latest, where = "version-not-found", (l1 if v1 == "version-not-found" else l2), \
-                            ("PyPI" if v1 == "version-not-found" else "npm")
-                    else:
-                        v, latest, where = "package-not-found", None, "PyPI or npm"
-            cache[key] = {"verdict": v, "latest": latest, "registry": where}
+            v, latest, created, released, where = _lookup(c, fetch, timeout)
+            cache[key] = {"verdict": v, "latest": latest, "registry": where,
+                          "package_age_days": age_days(created, now), "version_age_days": age_days(released, now)}
         results.append({**c, **cache[key]})
     return results
+
+
+def severity(r):
+    """high / medium when the claim deserves a finding, else None."""
+    if r["verdict"] in ("package-not-found", "version-not-found"):
+        return "high"
+    if r["verdict"] == "found" and r.get("package_age_days") is not None and r["package_age_days"] < NEW_PACKAGE_DAYS:
+        return "medium"
+    return None
 
 
 def describe(r):
@@ -159,20 +201,24 @@ def describe(r):
             return f"{p} exists, but neither PyPI nor npm has version {v}"
         return f"{p} exists on {where}, but version {v} was never released{tail}"
     if r["verdict"] == "found":
-        return f"{p} {v} exists on {where}"
+        base, pa, va = f"{p} {v} exists on {where}", r.get("package_age_days"), r.get("version_age_days")
+        if severity(r):
+            return f"{base}, but the package was first published only {pa} day(s) ago"
+        if va is not None and va < FRESH_VERSION_DAYS:
+            return f"{base} (this version is {va} day(s) old)"
+        return base if pa is not None else f"{base} (age not checked)"
     return f"could not check {p} {v} (lookup failed)"
 
 
-def source_findings(text, fetch=_get, timeout=6.0, cache=None):
-    """Rule-style hits for claims that point at something that doesn't exist.
+RULE_IDS = {"package-not-found": "fix-source-not-found", "version-not-found": "fix-version-not-found",
+            "found": "fix-package-brand-new"}
 
-    A missing package is HIGH (a log telling you to install a package nobody has published
-    is a squatting lure). A missing version is MEDIUM. Found and unknown add nothing.
+
+def source_findings(text, fetch=_get, timeout=6.0, cache=None, now=None):
+    """Rule-style hits for claims that point at something missing (HIGH) or brand new (MEDIUM).
+
+    A fix that can't be installed as written is a clean signal, whether the package or only the version
+    is missing. Found (old enough) and unknown add nothing.
     """
-    hits = []
-    for r in check_claims(extract_claims(text), fetch=fetch, timeout=timeout, cache=cache):
-        if r["verdict"] == "package-not-found":
-            hits.append(("fix-source-not-found", "high", describe(r)))
-        elif r["verdict"] == "version-not-found":
-            hits.append(("fix-version-not-found", "medium", describe(r)))
-    return hits
+    return [(RULE_IDS[r["verdict"]], severity(r), describe(r))
+            for r in check_claims(extract_claims(text), fetch=fetch, timeout=timeout, cache=cache, now=now) if severity(r)]

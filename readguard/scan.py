@@ -17,6 +17,7 @@ from .collect import collect_all, SURFACE_NOTES
 from .rules import check, worst
 from .judge import judge
 from .sources import extract_claims, source_findings
+from .links import link_findings
 
 ACCT = re.compile(r"\b\d{12}\b")
 
@@ -26,7 +27,7 @@ def scrub(s):
 
 
 def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_region="us-west-2",
-        check_sources=False):
+        check_sources=False, runbook_domains=None):
     t0 = time.time()
     items, errors = collect_all(session, regions=regions, log_hours=log_hours)
     rule_hits = [check(i.text) for i in items]
@@ -37,6 +38,10 @@ def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_r
             if extract_claims(item.text):
                 sources_checked += 1
                 rule_hits[i] = rule_hits[i] + source_findings(item.text, cache=cache)
+    if runbook_domains:  # opt-in: only allowlisted hosts are ever requested
+        links = {}
+        for i, item in enumerate(items):
+            rule_hits[i] = rule_hits[i] + link_findings(item.text, runbook_domains, cache=links)
     verdicts, usage = ([None] * len(items), {"input": 0, "output": 0, "calls": 0})
     judge_note = None
     if use_judge and items:
