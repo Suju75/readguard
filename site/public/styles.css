@@ -258,3 +258,6 @@ td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .lookup-label input { accent-color: #ff9900; }
 .source-check { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); }
 .source-title { font-size: 15px; letter-spacing: .5px; margin: 0 0 8px; }
+
+/* guide page */
+.guide{max-width:780px;line-height:1.7}.guide h1{font-size:clamp(1.9rem,4.5vw,2.7rem);line-height:1.15;margin:.4rem 0 1.4rem}.guide h2{font-size:1.4rem;margin:2.4rem 0 .7rem}.guide p,.guide ul,.guide ol{margin:0 0 1rem}.guide li{margin:.45rem 0 .45rem 1.3rem}.guide pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 1rem}

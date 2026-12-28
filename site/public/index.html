@@ -5,14 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://pypi.org https://registry.npmjs.org; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>ReadGuard: find the orders hidden in your AWS account before an AI agent follows them</title>
-  <meta name="description" content="ReadGuard is a read-only scanner that finds prompt injections hidden in the text AI agents read inside an AWS account: tags, descriptions, SSM parameters, CloudWatch logs and S3 metadata. 29 of 32 LogJack attacks caught, 0 of 10 false alarms.">
+  <title>ReadGuard: prompt injection scanner for AWS logs, tags and parameters</title>
+  <meta name="description" content="Open-source, read-only scanner that finds prompt injection hidden in CloudWatch logs, resource tags and SSM parameters before an AI agent such as AWS DevOps Agent reads it.">
+  <link rel="canonical" href="https://readguard.amplify.app/">
+  <meta property="og:url" content="https://readguard.amplify.app/">
+  <meta property="og:type" content="website">
   <meta property="og:title" content="ReadGuard: catch hidden orders before your AI agent follows them">
   <meta property="og:description" content="Read-only scanner for prompt injections hidden in AWS tags, logs and parameters. 29/32 LogJack attacks caught, 0/10 false alarms.">
   <meta property="og:image" content="https://readguard.amplify.app/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ReadGuard", "url": "https://readguard.amplify.app/", "description": "Open-source, read-only scanner that finds prompt injection hidden in CloudWatch logs, resource tags and SSM parameters before an AI agent such as AWS DevOps Agent reads it.", "applicationCategory": "SecurityApplication", "operatingSystem": "macOS, Linux, Windows (Python 3.10+)", "license": "https://opensource.org/license/mit", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Sujal Jethva", "url": "https://sujal-jethva.vercel.app"}, "sameAs": ["https://github.com/Suju75/readguard"]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -233,6 +237,7 @@
     <div class="wrap footer-inner">
       <span>Built by <a href="https://sujal-jethva.vercel.app" rel="noopener noreferrer">Sujal Jethva</a> · MIT license · Independent open-source project, not affiliated with Amazon Web Services.</span>
       <span class="foot-links">
+        <a href="cloudwatch-log-prompt-injection.html">Guide: prompt injection in CloudWatch logs</a>
         <a href="https://github.com/Suju75/readguard" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/Suju75/readguard/blob/main/docs/readguard-readonly-policy.json" rel="noopener noreferrer">IAM policy</a>
         <a href="https://arxiv.org/abs/2604.15368" rel="noopener noreferrer">LogJack paper</a>
@@ -240,9 +245,9 @@
     </div>
   </footer>
 
-  <script src="rules.js?v=4"></script>
-  <script src="sources.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="rules.js?v=5"></script>
+  <script src="sources.js?v=5"></script>
+  <script src="app.js?v=5"></script>
   <script src="hero.js"></script>
 </body>
 </html>

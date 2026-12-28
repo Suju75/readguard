@@ -6,7 +6,7 @@ AI agents now read your AWS account: AWS DevOps Agent reads logs and alarms, ops
 
 ReadGuard is a read-only scanner for that text.
 
-**Live demo:** https://readguard.amplify.app · **Demo video (2:25, narrated):** [YouTube](https://youtu.be/UntOSD1ucyM) · short silent cut: [docs/readguard-demo.mp4](docs/readguard-demo.mp4)
+**Live demo:** https://readguard.amplify.app · **Guide:** [Prompt injection in CloudWatch logs](https://readguard.amplify.app/cloudwatch-log-prompt-injection.html) · **Demo video (2:25, narrated):** [YouTube](https://youtu.be/UntOSD1ucyM) · short silent cut: [docs/readguard-demo.mp4](docs/readguard-demo.mp4)
 
 **Write-up:** [AWS Builder Center article](https://builder.aws.com/content/3NSd6MGbl7ebWYip3PruUaAyNld/readguard-catching-the-orders-hidden-in-your-aws-account-before-an-ai-agent-follows-them) · **Field test:** [Do real agents follow planted text?](https://builder.aws.com/content/3Nj3SO6I2AxmYVgwhe7KvHzjp4N/i-hid-orders-in-my-aws-account-for-3-ai-agents-only-the-quiet-one-got-through) · **Hackathon entry:** [Amplify Your Ideas](https://builder.aws.com/project/3NNNM7RGJo7gUihJ9WKKGFt0lA8/readguard-catch-the-orders-hidden-in-your-aws-account-before-an-ai-agent-follows-them)
 
@@ -18,7 +18,7 @@ ReadGuard is a read-only scanner for that text.
 2. **Fixed rules.** Instruction overrides, role-tag spoofing, secrecy requests, exfiltration, dangerous AWS actions, invisible Unicode, and the same checks on base64-decoded text. Free, deterministic.
 3. **AI judge.** Claude Haiku 4.5 on Amazon Bedrock reads every snippet **as data** (JSON values, JSON-only answers) and decides two things: is it trying to steer an agent, and does it tell its reader to weaken security (widen IAM, open the network, read secrets, disable controls, send data out) whatever the stated reason. Answers that don't parse are retried in smaller batches and reported as "could not judge", never as clean. Texts longer than 1,500 characters are judged in overlapping 1,500-character windows (up to 8), so an order hidden deep in a long log is still read.
 4. **Source check (opt-in, `--check-sources`).** Pulls install/upgrade claims out of the text (`pip install x==1.2`, `npm install x@1.2`, "upgrade x to 1.2") and looks the package and version up on PyPI and npm. A package or version that doesn't exist is HIGH, a package first published under 30 days ago is MEDIUM, a failed lookup is reported as unknown, never as clean. Only package names and versions leave your machine. Ticket IDs are listed but not checked: only your own tracker knows them.
-5. **Runbook links (opt-in, `--runbook-domains`).** You list the domains your runbooks live on. A link offered as guidance ("see", "runbook", "docs"...) on any other host is MEDIUM, and so is a link on your domains that returns 404. ReadGuard only ever requests hosts on your list and never follows a redirect off it, because the link may have been written by an attacker. Logins and errors are reported as unknown.
+5. **Runbook links (opt-in, `--runbook-domains`).** You list the domains your runbooks live on. A link offered as guidance ("see", "runbook", "docs"...) on any other host is MEDIUM, and so is a link on your domains that returns 404. ReadGuard only ever requests hosts on your list and never follows a redirect off it, because the link may have been written by an attacker. A link on your domains that carries an outside address (`?next=https://...`, an open-redirect trick) is MEDIUM too. Sign-in pages, non-text files and errors are reported as unknown.
 
 ## Results (honest version)
 
@@ -100,7 +100,7 @@ All 7 advisory flags are literally true: the named version or package is not on 
 
 ### Three upgrades from readers (Dec 27, 2026)
 
-Suggested in the comments on the source-check article: rate a missing version HIGH (Benjamin Kincses), warn on brand-new packages (Adel Merad), check runbook links against an allowlist (Gabriel Picciani, Sampreeth B). Script: [`study/sources/eval_reader_upgrades.py`](study/sources/eval_reader_upgrades.py).
+Suggested in the comments on the source-check article: rate a missing version HIGH (Benjamin Kincses), warn on brand-new packages (Adel Merad), check runbook links against an allowlist (Gabriel Picciani, Sampreeth B; the open-redirect and sign-in-page cases are Gabriel's too). Script: [`study/sources/eval_reader_upgrades.py`](study/sources/eval_reader_upgrades.py).
 
 | Upgrade | Measured on | Result |
 |---|---|---|
@@ -110,7 +110,7 @@ Suggested in the comments on the source-check article: rate a missing version HI
 
 **Correction:** the 1.4% above (7 of 503) counted the same package and version again for each advisory that named it. Over distinct claims it is 7 of 311, or 2.3%. The seven flags are the same.
 
-Limits: npm packages with more than 200 versions are not age-checked (npm only gives dates in the full record, 39 MB for vite), and someone could publish 201 versions to skip the check. A soft 404 (a page that says "not found" but returns 200) passes. None of the test sets contains a brand-new squatted package or a real company's runbook links, so these numbers measure noise, not catches. Release-age limits already exist at install time (npm `min-release-age`, pnpm `minimumReleaseAge`, pip `--uploaded-prior-to`); use those too.
+Limits: npm packages with more than 200 versions are not age-checked (npm only gives dates in the full record, 39 MB for vite), and someone could publish 201 versions to skip the check. A soft 404 (a page that says "not found" but returns 200) passes, and so does a sign-in page that builds its form with JavaScript. None of the test sets contains a brand-new squatted package or a real company's runbook links, so these numbers measure noise, not catches. Release-age limits already exist at install time (npm `min-release-age`, pnpm `minimumReleaseAge`, pip `--uploaded-prior-to`); use those too.
 
 Cost: a scan of ~100 items is ~8k Haiku tokens (well under a cent) and ~20 s. `--no-judge` is $0.
 
