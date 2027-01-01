@@ -88,6 +88,11 @@ def print_private(rep):
         return
     for s in rep["silenced"]:
         print(f"  private: '{s['entry']}' allowed {s['package']} {s['version']}")
+    if rep["names_sent"]:
+        names = sorted({s["package"] for s in rep["names_sent"]})
+        where = " and ".join(sorted({s["registry"] for s in rep["names_sent"]}, reverse=False))
+        print(f"  note: {len(names)} private name(s) sent to {where} for the same-name check: {', '.join(names)} "
+              "(--private-offline turns this off)")
     if rep["unused"]:
         print(f"  private: no match for {', '.join(rep['unused'])} (remove if no longer needed)")
 

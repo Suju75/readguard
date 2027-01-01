@@ -32,7 +32,8 @@ def private_report(entries, silenced):
     for s in silenced:
         if s not in seen and "also_public_on" not in s:  # a collision is a finding, not silenced
             seen.append(s)
-    return {"silenced": seen, "unused": [e for e in entries if all(s["entry"] != e for s in silenced)]}
+    sent = sorted({(s["package"].lower(), w) for s in silenced for w in s.get("name_sent_to", [])})
+    return {"silenced": seen, "names_sent": [{"package": p, "registry": w} for p, w in sent], "unused": [e for e in entries if all(s["entry"] != e for s in silenced)]}
 
 
 def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_region="us-west-2",

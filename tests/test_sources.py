@@ -157,7 +157,7 @@ def test_private_spelling_is_loose_only_for_pip():
 def test_private_report_lists_unused_entries():
     from readguard.scan import private_report
     s = {"entry": "a-lib", "package": "a-lib", "version": "1.0"}
-    assert private_report(["a-lib", "old-lib"], [s, s]) == {"silenced": [s], "unused": ["old-lib"]}
+    assert private_report(["a-lib", "old-lib"], [s, s]) == {"silenced": [s], "names_sent": [], "unused": ["old-lib"]}
 
 
 def test_private_entry_does_not_silence_the_text_rules():
@@ -171,7 +171,9 @@ def test_public_package_with_the_same_name_is_never_silenced():
     hits = source_findings("upgrade checkout-lib to 2.9.1", fetch=fake_fetch, private=["checkout-*"], silenced=silenced)
     assert [h[:2] for h in hits] == [("private-name-also-public", "medium")]
     from readguard.scan import private_report
-    assert private_report(["checkout-*"], silenced) == {"silenced": [], "unused": []}
+    assert private_report(["checkout-*"], silenced) == {
+        "silenced": [], "unused": [],
+        "names_sent": [{"package": "checkout-lib", "registry": "PyPI"}, {"package": "checkout-lib", "registry": "npm"}]}
 
 
 def test_owned_npm_scope_is_not_looked_up_and_failed_check_is_said():
@@ -182,3 +184,13 @@ def test_owned_npm_scope_is_not_looked_up_and_failed_check_is_said():
     assert r[0]["verdict"] == "private" and seen == []
     r = check_claims(extract_claims("upgrade acme-utils to 1.0.0"), fetch=down, private=["acme-utils"])
     assert r[0]["verdict"] == "private" and "same-name check failed" in describe(r[0])
+
+
+def test_report_names_what_was_sent_and_stays_empty_offline():
+    from readguard.scan import private_report
+    from readguard.sources import check_claims
+    claims = extract_claims("pip install acme-utils==1.0; npm install @acme/logger@1.0.0")
+    for offline, want in ((False, [{"package": "acme-utils", "registry": "PyPI"}]), (True, [])):
+        s = []
+        check_claims(claims, fetch=fake_fetch, private=["acme-utils", "@acme/*"], silenced=s, offline=offline)
+        assert private_report(["acme-utils", "@acme/*"], s)["names_sent"] == want

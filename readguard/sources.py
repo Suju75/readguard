@@ -227,11 +227,13 @@ def check_claims(claims, fetch=_get, timeout=6.0, cache=None, now=None, private=
                 cache[key] = "not checked" if offline else _public_twin(c, fetch, timeout)
             twin = cache[key]
             hit = twin in ("PyPI", "npm")
+            sent = [] if offline or c["package"].startswith("@") else {"pypi": ["PyPI"], "npm": ["npm"]}.get(c["ecosystem"], ["PyPI", "npm"])
             results.append({**c, "verdict": "private-collision" if hit else "private", "entry": entry, "latest": None,
                             "registry": twin})
             if silenced is not None:
                 silenced.append({"entry": entry, "package": c["package"], "version": c["version"],
-                                 **({"also_public_on": twin} if hit else {})})
+                                 **({"also_public_on": twin} if hit else {}),
+                                 **({"name_sent_to": sent} if sent else {})})
             continue
         key = (c["ecosystem"], c["package"].lower(), c["version"])
         if key not in cache:
