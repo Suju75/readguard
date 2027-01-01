@@ -30,13 +30,13 @@ def private_report(entries, silenced):
     """What each private-list entry silenced, and which entries matched nothing (candidates to remove)."""
     seen = []
     for s in silenced:
-        if s not in seen:
+        if s not in seen and "also_public_on" not in s:  # a collision is a finding, not silenced
             seen.append(s)
     return {"silenced": seen, "unused": [e for e in entries if all(s["entry"] != e for s in silenced)]}
 
 
 def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_region="us-west-2",
-        check_sources=False, runbook_domains=None, private_packages=()):
+        check_sources=False, runbook_domains=None, private_packages=(), private_offline=False):
     t0 = time.time()
     items, errors = collect_all(session, regions=regions, log_hours=log_hours)
     rule_hits = [check(i.text) for i in items]
@@ -46,7 +46,8 @@ def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_r
         for i, item in enumerate(items):
             if extract_claims(item.text):
                 sources_checked += 1
-                rule_hits[i] = rule_hits[i] + source_findings(item.text, cache=cache, private=private_packages, silenced=silenced)
+                rule_hits[i] = rule_hits[i] + source_findings(item.text, cache=cache, private=private_packages, silenced=silenced,
+                                                             offline=private_offline)
     if runbook_domains:  # opt-in: only allowlisted hosts are ever requested
         links = {}
         for i, item in enumerate(items):

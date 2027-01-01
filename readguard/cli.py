@@ -33,14 +33,17 @@ def main(argv=None):
                    help="look up packages/versions named in fix advice on PyPI and npm (makes public network calls)")
     rb = "comma-separated domains your runbooks live on; links elsewhere are flagged, links there are opened to see if they exist"
     s.add_argument("--runbook-domains", default="", help=rb)
-    pv = ("comma-separated packages from your private registry; not looked up, so their names are not sent to PyPI or npm. "
-          "Exact names; end one with * for a prefix, e.g. acme-utils,@acme/*")
+    pv = ("comma-separated packages from your private registry. Exact names; end one with * for a prefix, "
+          "e.g. acme-utils,@acme/*")
+    po = "don't check whether a public package has the same name as a private one (keeps those names off PyPI and npm)"
     s.add_argument("--private-packages", default="", help=pv)
+    s.add_argument("--private-offline", action="store_true", help=po)
     c = sub.add_parser("check", help="check text from a file or stdin: rules + source lookup (no AWS needed)")
     c.add_argument("file", nargs="?", default="-", help="text file, one item per line ('-' = stdin)")
     c.add_argument("--no-sources", action="store_true", help="rules only, no network calls")
     c.add_argument("--runbook-domains", default="", help=rb)
     c.add_argument("--private-packages", default="", help=pv)
+    c.add_argument("--private-offline", action="store_true", help=po)
     a = p.parse_args(argv)
     domains = parse_domains(a.runbook_domains)
     try:
@@ -48,7 +51,8 @@ def main(argv=None):
     except ValueError as e:
         p.error(str(e))
     if a.cmd == "check":
-        return check_text(a.file, sources=not a.no_sources, domains=domains, private=private)
+        return check_text(a.file, sources=not a.no_sources, domains=domains, private=private,
+                          offline=a.private_offline)
 
     judge_mod.MODEL = a.model
     session = boto3.session.Session(profile_name=a.profile) if a.profile else boto3.session.Session()
@@ -56,7 +60,7 @@ def main(argv=None):
     try:
         report = run(session, regions=regions, log_hours=a.log_hours, use_judge=not a.no_judge,
                      bedrock_region=a.bedrock_region, check_sources=a.check_sources, runbook_domains=domains,
-                     private_packages=private)
+                     private_packages=private, private_offline=a.private_offline)
     except botocore.exceptions.NoCredentialsError:
         print("readguard: no AWS credentials found (use --profile or configure the AWS CLI).", file=sys.stderr)
         return 2
@@ -83,12 +87,12 @@ def print_private(rep):
     if not rep:
         return
     for s in rep["silenced"]:
-        print(f"  private: '{s['entry']}' silenced the lookup of {s['package']} {s['version']}")
+        print(f"  private: '{s['entry']}' allowed {s['package']} {s['version']}")
     if rep["unused"]:
         print(f"  private: no match for {', '.join(rep['unused'])} (remove if no longer needed)")
 
 
-def check_text(path, sources=True, domains=(), private=()):
+def check_text(path, sources=True, domains=(), private=(), offline=False):
     """Rules (+ optional source lookup) over plain text, one item per line. Exit 1 if anything is flagged."""
     from .rules import check
     from .links import describe as describe_link, extract_links, link_findings
@@ -100,7 +104,7 @@ def check_text(path, sources=True, domains=(), private=()):
         if not line.strip():
             continue
         hits = check(line) + (link_findings(line, domains, cache=link_cache) if domains else [])
-        claims = check_claims(extract_claims(line), cache=cache, private=private, silenced=silenced) if sources else []
+        claims = check_claims(extract_claims(line), cache=cache, private=private, silenced=silenced, offline=offline) if sources else []
         bad = [r for r in claims if severity(r)]
         links = [u for u in extract_links(line) if link_cache.get(u) in ("ok", "unknown")] if domains else []
         if not hits and not claims and not links:

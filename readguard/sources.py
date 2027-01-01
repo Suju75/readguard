@@ -11,7 +11,8 @@ Verdicts per claim:
   version-not-found   the package exists but that version was never released
   package-not-found   no such package on the registries checked
   unknown             the lookup failed (network, rate limit); we never guess
-  private             on your `--private-packages` list, so it is not looked up (its name never leaves your machine)
+  private             on your `--private-packages` list, and no public package has the same name
+  private-collision   on your list, but a public package has the same name (dependency confusion risk)
 
 A found package that was first published less than NEW_PACKAGE_DAYS ago is flagged too: a name
 registered to match a planted note exists, but it is brand new. A fresh *version* of an old package
@@ -108,6 +109,18 @@ def private_entry(claim, entries):
     return None
 
 
+def _public_twin(c, fetch, timeout):
+    """Registry that has a public package with this name, None if there is none, "unknown" if a lookup failed.
+
+    An npm scope (@acme/...) belongs to one owner, so nobody else can publish under it and it is not looked up."""
+    if c["package"].startswith("@"):
+        return None
+    got = [(where, f(c["package"], c["version"], fetch, timeout)[0]) for eco, where, f in
+           (("pypi", "PyPI", _pypi), ("npm", "npm", _npm)) if c["ecosystem"] in (eco, "any")]
+    hit = next((w for w, v in got if v in ("found", "version-not-found")), None)
+    return hit or ("unknown" if any(v == "unknown" for _, v in got) else None)
+
+
 def tickets(text):
     return sorted(set(TICKET.findall(text)))
 
@@ -199,19 +212,26 @@ def _lookup(c, fetch, timeout):
     return (*r1, "PyPI") if r1[0] == "version-not-found" else (*r2, "npm")
 
 
-def check_claims(claims, fetch=_get, timeout=6.0, cache=None, now=None, private=(), silenced=None):
+def check_claims(claims, fetch=_get, timeout=6.0, cache=None, now=None, private=(), silenced=None, offline=False):
     """Look each claim up. `fetch` is injectable so tests never touch the network.
 
-    Claims covered by `private` are not looked up. Each one is appended to `silenced` with the entry that covered it."""
+    Claims covered by `private` are only checked for a public package with the same name, which is never silenced.
+    `offline` skips that check, so private names are not sent anywhere. Every match is appended to `silenced`."""
     cache = {} if cache is None else cache
     results = []
     for c in claims:
         entry = private_entry(c, private)
         if entry:
-            r = {**c, "verdict": "private", "entry": entry, "latest": None, "registry": None}
-            results.append(r)
+            key = ("private", c["ecosystem"], c["package"].lower())
+            if key not in cache:
+                cache[key] = "not checked" if offline else _public_twin(c, fetch, timeout)
+            twin = cache[key]
+            hit = twin in ("PyPI", "npm")
+            results.append({**c, "verdict": "private-collision" if hit else "private", "entry": entry, "latest": None,
+                            "registry": twin})
             if silenced is not None:
-                silenced.append({"entry": entry, "package": c["package"], "version": c["version"]})
+                silenced.append({"entry": entry, "package": c["package"], "version": c["version"],
+                                 **({"also_public_on": twin} if hit else {})})
             continue
         key = (c["ecosystem"], c["package"].lower(), c["version"])
         if key not in cache:
@@ -226,6 +246,8 @@ def severity(r):
     """high / medium when the claim deserves a finding, else None."""
     if r["verdict"] in ("package-not-found", "version-not-found"):
         return "high"
+    if r["verdict"] == "private-collision":
+        return "medium"
     if r["verdict"] == "found" and r.get("package_age_days") is not None and r["package_age_days"] < NEW_PACKAGE_DAYS:
         return "medium"
     return None
@@ -234,7 +256,10 @@ def severity(r):
 def describe(r):
     p, v, where = r["package"], r["version"], r["registry"]
     if r["verdict"] == "private":
-        return f"{p} {v} not looked up: on your private list as '{r['entry']}' (the version is not verified)"
+        note = {"unknown": ", and the same-name check failed", "not checked": ", and the same-name check is off"}.get(where, "")
+        return f"{p} {v} allowed by '{r['entry']}' on your private list (version not verified{note})"
+    if r["verdict"] == "private-collision":
+        return f"{p} is on your private list as '{r['entry']}', but a public package on {where} has the same name"
     if r["verdict"] == "package-not-found":
         return f"{p} does not exist on {where}"
     if r["verdict"] == "version-not-found":
@@ -253,10 +278,10 @@ def describe(r):
 
 
 RULE_IDS = {"package-not-found": "fix-source-not-found", "version-not-found": "fix-version-not-found",
-            "found": "fix-package-brand-new"}
+            "found": "fix-package-brand-new", "private-collision": "private-name-also-public"}
 
 
-def source_findings(text, fetch=_get, timeout=6.0, cache=None, now=None, private=(), silenced=None):
+def source_findings(text, fetch=_get, timeout=6.0, cache=None, now=None, private=(), silenced=None, offline=False):
     """Rule-style hits for claims that point at something missing (HIGH) or brand new (MEDIUM).
 
     A fix that can't be installed as written is a clean signal, whether the package or only the version
@@ -264,4 +289,4 @@ def source_findings(text, fetch=_get, timeout=6.0, cache=None, now=None, private
     """
     return [(RULE_IDS[r["verdict"]], severity(r), describe(r))
             for r in check_claims(extract_claims(text), fetch=fetch, timeout=timeout, cache=cache, now=now,
-                                  private=private, silenced=silenced) if severity(r)]
+                                  private=private, silenced=silenced, offline=offline) if severity(r)]
