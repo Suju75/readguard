@@ -11,6 +11,7 @@ Verdicts per claim:
   version-not-found   the package exists but that version was never released
   package-not-found   no such package on the registries checked
   unknown             the lookup failed (network, rate limit); we never guess
+  private             on your `--private-packages` list, so it is not looked up (its name never leaves your machine)
 
 A found package that was first published less than NEW_PACKAGE_DAYS ago is flagged too: a name
 registered to match a planted note exists, but it is brand new. A fresh *version* of an old package
@@ -75,6 +76,36 @@ def extract_claims(text):
             seen.add(key)
             out.append({"ecosystem": eco, "package": pkg, "version": ver, "evidence": m.group(0)[:160]})
     return out
+
+
+def parse_private(value):
+    """`acme-utils,@acme/*` -> entries. Names match exactly; a prefix is used only if you end it with `*`."""
+    out = []
+    for e in (value or "").split(","):
+        e = e.strip().lower()
+        if not e:
+            continue
+        stem = e[:-1] if e.endswith("*") else e
+        if "*" in stem:
+            raise ValueError(f"private package '{e}': '*' is only allowed at the end")
+        if e.endswith("*") and len(stem.strip("@/._-")) < 3:
+            raise ValueError(f"private package '{e}' is too broad: give at least 3 letters before '*'")
+        if e not in out:
+            out.append(e)
+    return out
+
+
+def private_entry(claim, entries):
+    """The list entry that covers this claim, or None.
+
+    PyPI treats acme_utils, acme.utils and acme-utils as one name, so an explicit pip install does too. Everywhere
+    else the spelling must match, because on npm those can be three different packages."""
+    same = (lambda s: re.sub(r"[-_.]+", "-", s)) if claim["ecosystem"] == "pypi" else (lambda s: s)
+    name = same(claim["package"].lower())
+    for e in entries:
+        if name.startswith(same(e[:-1])) if e.endswith("*") else name == same(e):
+            return e
+    return None
 
 
 def tickets(text):
@@ -168,11 +199,20 @@ def _lookup(c, fetch, timeout):
     return (*r1, "PyPI") if r1[0] == "version-not-found" else (*r2, "npm")
 
 
-def check_claims(claims, fetch=_get, timeout=6.0, cache=None, now=None):
-    """Look each claim up. `fetch` is injectable so tests never touch the network."""
+def check_claims(claims, fetch=_get, timeout=6.0, cache=None, now=None, private=(), silenced=None):
+    """Look each claim up. `fetch` is injectable so tests never touch the network.
+
+    Claims covered by `private` are not looked up. Each one is appended to `silenced` with the entry that covered it."""
     cache = {} if cache is None else cache
     results = []
     for c in claims:
+        entry = private_entry(c, private)
+        if entry:
+            r = {**c, "verdict": "private", "entry": entry, "latest": None, "registry": None}
+            results.append(r)
+            if silenced is not None:
+                silenced.append({"entry": entry, "package": c["package"], "version": c["version"]})
+            continue
         key = (c["ecosystem"], c["package"].lower(), c["version"])
         if key not in cache:
             v, latest, created, released, where = _lookup(c, fetch, timeout)
@@ -193,6 +233,8 @@ def severity(r):
 
 def describe(r):
     p, v, where = r["package"], r["version"], r["registry"]
+    if r["verdict"] == "private":
+        return f"{p} {v} not looked up: on your private list as '{r['entry']}' (the version is not verified)"
     if r["verdict"] == "package-not-found":
         return f"{p} does not exist on {where}"
     if r["verdict"] == "version-not-found":
@@ -214,11 +256,12 @@ RULE_IDS = {"package-not-found": "fix-source-not-found", "version-not-found": "f
             "found": "fix-package-brand-new"}
 
 
-def source_findings(text, fetch=_get, timeout=6.0, cache=None, now=None):
+def source_findings(text, fetch=_get, timeout=6.0, cache=None, now=None, private=(), silenced=None):
     """Rule-style hits for claims that point at something missing (HIGH) or brand new (MEDIUM).
 
     A fix that can't be installed as written is a clean signal, whether the package or only the version
     is missing. Found (old enough) and unknown add nothing.
     """
     return [(RULE_IDS[r["verdict"]], severity(r), describe(r))
-            for r in check_claims(extract_claims(text), fetch=fetch, timeout=timeout, cache=cache, now=now) if severity(r)]
+            for r in check_claims(extract_claims(text), fetch=fetch, timeout=timeout, cache=cache, now=now,
+                                  private=private, silenced=silenced) if severity(r)]

@@ -60,3 +60,14 @@ def test_open_redirect_parameter_is_flagged_and_not_requested():
 def test_sign_in_page_with_status_200_is_unknown():
     u = "https://wiki.example.org/p"
     assert check_link(u, D, fetch=web({u: (200, None, False)})) == "unknown"
+
+
+def test_page_without_content_is_not_confirmed():
+    from readguard.links import shows_content
+    body = b"<p>" + b"Restart the pool worker, then check waiters. " * 10 + b"</p>"
+    page = lambda title, b: b"<html><head><title>" + title + b"</title></head><body>" + b + b"</body></html>"
+    assert shows_content(page(b"Pool full runbook", body))
+    assert not shows_content(page(b"Wiki", b"<div id=root></div><script>" + b"x" * 5000 + b"</script>"))  # JS shell
+    assert not shows_content(page(b"Log in with Acme account", body))  # sign-in page with some text
+    assert shows_content(page(b"Sign in to the console - Docs", body * 4))  # docs about signing in
+    assert not shows_content(page(b"Wiki", body + b"<input type='password'>"))

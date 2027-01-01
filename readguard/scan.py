@@ -26,18 +26,27 @@ def scrub(s):
     return ACCT.sub("<account>", s)
 
 
+def private_report(entries, silenced):
+    """What each private-list entry silenced, and which entries matched nothing (candidates to remove)."""
+    seen = []
+    for s in silenced:
+        if s not in seen:
+            seen.append(s)
+    return {"silenced": seen, "unused": [e for e in entries if all(s["entry"] != e for s in silenced)]}
+
+
 def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_region="us-west-2",
-        check_sources=False, runbook_domains=None):
+        check_sources=False, runbook_domains=None, private_packages=()):
     t0 = time.time()
     items, errors = collect_all(session, regions=regions, log_hours=log_hours)
     rule_hits = [check(i.text) for i in items]
-    sources_checked = 0
+    sources_checked, silenced = 0, []
     if check_sources:  # opt-in: looks package/version claims up on PyPI and npm
         cache = {}
         for i, item in enumerate(items):
             if extract_claims(item.text):
                 sources_checked += 1
-                rule_hits[i] = rule_hits[i] + source_findings(item.text, cache=cache)
+                rule_hits[i] = rule_hits[i] + source_findings(item.text, cache=cache, private=private_packages, silenced=silenced)
     if runbook_domains:  # opt-in: only allowlisted hosts are ever requested
         links = {}
         for i, item in enumerate(items):
@@ -73,6 +82,7 @@ def run(session, regions=("us-west-2",), log_hours=24, use_judge=True, bedrock_r
         "judge_model": "Claude Haiku 4.5 (Amazon Bedrock)" if use_judge else None, "judge_note": judge_note,
         "judge_tokens": usage, "collector_errors": errors, "findings": findings,
         "sources_checked": sources_checked if check_sources else None,
+        "private_packages": private_report(private_packages, silenced) if check_sources and private_packages else None,
     }
 
 
